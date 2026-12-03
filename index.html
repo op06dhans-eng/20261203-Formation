@@ -1,0 +1,3761 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>陣法・紅藍對戰</title>
+<style>
+:root{--blue:#2456a6;--red:#b83227;--ok:#1e8e5a;--or:#e07b00;--ink:#22262e;--mut:#6b6658;--bg:#f4efe2;--card:#fffdf7;--line:#d9d1bc}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;font-size:16px;line-height:1.55}
+body{display:flex;flex-direction:column}
+#bar{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:6px 10px;background:#2b2a26;color:#fff;font-size:15px}
+#bar .sp{flex:1}
+.chip{background:#4a473f;border-radius:999px;padding:1px 8px;font-size:12.5px;white-space:nowrap}
+.tB{color:#fff;background:var(--blue);border-radius:6px;padding:1px 8px}
+.tR{color:#fff;background:var(--red);border-radius:6px;padding:1px 8px}
+#main{flex:1;min-height:0;display:flex;flex-direction:column}
+#board{flex:0 0 auto;position:relative;background:#e9e2cf;border-bottom:1px solid var(--line)}
+#board .st2{display:flex;justify-content:center}
+#board.s3d{height:52vh;background:#2b2a26}#board .st3{position:absolute;inset:0}
+.sttool{position:absolute;right:6px;top:6px;display:flex;flex-wrap:wrap;gap:4px;justify-content:flex-end;z-index:4;max-width:80%}
+.sttool button{font:inherit;font-size:13px;border:2px solid #fff9;background:#2b2a26cc;color:#fff;border-radius:8px;padding:3px 8px;min-width:32px;cursor:pointer}
+#board svg.bd{display:block;width:100%;max-width:560px;height:auto;max-height:54vh;touch-action:manipulation}
+#board svg .mine,#board svg .opt{cursor:pointer}
+#panel{flex:1;min-height:0;overflow:auto;padding:10px 12px 60px;-webkit-overflow-scrolling:touch}
+@media (min-aspect-ratio:1/1){
+  #main{flex-direction:row}
+  #board{flex:1 1 55%;border-bottom:0;border-right:1px solid var(--line)}
+  #board .st2{height:100%;align-items:center}
+  #board.s3d{height:auto}
+  #board svg.bd{max-height:calc(100vh - 52px);max-width:none;width:auto;height:100%}
+  #panel{flex:0 0 clamp(320px,40%,460px)}
+}
+#turn{display:none}
+@media (orientation:landscape) and (max-height:480px){#turn{display:block;position:fixed;right:8px;bottom:6px;z-index:6;font-size:12px;background:#fffd;color:var(--mut);border-radius:999px;padding:2px 10px}}
+body.entry #board{display:none}
+body.entry #panel{flex:1 1 auto}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+.card.win{border:2px solid var(--or)}
+h2{font-size:20px;margin:0 0 6px}h3{font-size:16px;margin:12px 0 6px}
+p{margin:6px 0}.sub{color:var(--mut);font-size:14px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
+.btn{font:inherit;border:2px solid #b9b09a;background:#fff;color:var(--ink);border-radius:10px;padding:8px 14px;cursor:pointer}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.sm{padding:3px 10px;font-size:14px;border-color:#77736a;background:#3a3832;color:#fff}
+.btn.big{flex:1;font-size:18px;font-weight:700;padding:12px}
+.btn.go{background:var(--or);border-color:var(--or);color:#fff}
+.btn.done{background:var(--ok);border-color:var(--ok);color:#fff;opacity:1}
+.btn.bB{background:var(--blue);border-color:var(--blue);color:#fff}.btn.bR{background:var(--red);border-color:var(--red);color:#fff}
+.btn.pick{flex:1;min-width:70px;background:#fff8e6;border-color:#d8c48a}
+.btn.pick.on{background:#f2b600;border-color:#b88a00;font-weight:700;box-shadow:0 0 0 3px #f2b60055}
+.btn.pick small{display:block;font-weight:400;font-size:13px}
+.btn.rnd{width:44px;height:44px;padding:0;font-size:22px;border-radius:50%;background:#fff8e6;border-color:#d8c48a}
+.num{font-size:18px;min-width:52px;text-align:center}
+.ucard{border:2px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;background:#fff;cursor:pointer}
+.ucard.on{border-color:#f2b600;box-shadow:0 0 0 3px #f2b60044}
+.ucard.dead{background:#f3eee0;color:var(--mut);cursor:default}
+.ord{font-size:14px;color:#5b4a12;background:#fff3cf;border-radius:6px;padding:2px 8px;display:inline-block;margin-top:4px}
+.ord.flag{background:#d8f1e3;color:#0d5c38;font-weight:700}
+.leave{color:#b3261e;font-weight:700}
+.genb{display:inline-block;background:#8a1c14;color:#fff;border-radius:6px;padding:0 7px;font-size:13px;font-weight:700;margin-left:6px}
+.planrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:#5b4a12}
+.planrow .btn{padding:4px 10px;font-size:13px;min-height:0}
+.planrow .btn.on{background:#f2b600;border-color:#c99700;font-weight:700}
+.genrow{border:2px solid #d9b3ae;background:#fdf1ef;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:15px}
+.genrow .btn{margin:6px 6px 0 0}
+.why{border-left:5px solid #8a1c14;background:#fdf6ee;border-radius:8px;padding:8px 12px;margin:8px 0}
+.why p{margin:4px 0}
+.plan{border:2px solid #e2c873;background:#fff8e1;border-radius:10px;padding:8px 12px;margin:10px 0}
+.plan ul{margin:6px 0 0;padding:0;list-style:none}
+.plan li{padding:3px 0;font-size:15px}
+.plan .how{display:inline-block;border-radius:6px;padding:0 7px;margin-right:6px;font-size:13px;background:#efe3bd;color:#5b4a12}
+.plan .how.f{background:#1e8e5a;color:#fff;font-weight:700}
+.askb{display:flex;flex-direction:column;gap:8px;margin-top:10px}
+.askb .btn{text-align:left;white-space:normal}
+.askb .btn small{display:block;font-weight:400;font-size:13px;margin-top:2px}
+.askb .btn.go .leave{color:#fff;text-decoration:underline}
+.ops{display:grid;gap:8px;margin-top:8px}
+.opg{display:flex;gap:8px;align-items:flex-start}.opg>span{flex:0 0 4.6em;font-size:13px;color:var(--mut);padding-top:8px}.opg>div{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.btn.op{padding:6px 12px;font-size:15px;border-color:#9fd3b7;background:#f1fbf5}
+.btn.op.wide{text-align:left;width:100%}
+.btn.op.atk{border-color:#f0b56a;background:#fff5e8}
+.btn.op.on{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:700}
+.rep{margin:6px 0;padding-left:20px}.rep li{margin:5px 0}
+.rep.battle{list-style:none;padding-left:0}
+.rep.battle li{border-left:6px solid #9a927c;padding:4px 0 4px 10px;background:#faf6ea;border-radius:0 8px 8px 0}
+.rep.battle li.rb{border-left-color:var(--blue)}.rep.battle li.rr{border-left-color:var(--red)}
+.fl{background:var(--or);color:#fff;border-radius:999px;padding:1px 8px;font-size:13px;white-space:nowrap}
+details{font-size:14px;color:var(--mut)}summary{cursor:pointer}
+.note{border-radius:10px;padding:8px 12px;margin:0 0 10px;font-weight:700}.note.ok{background:#d8f1e3;color:#0d5c38}.note.warn{background:#fde2dd;color:#8f1d12}.note{font-weight:500}.note.ok,.note.warn{font-size:15px}
+.okc{color:var(--ok);font-weight:700}
+.quote{border-left:4px solid var(--or);padding-left:10px}
+.card.sit{padding:8px 12px}.card.sit ul{margin:4px 0;padding-left:0;list-style:none}.card.sit li{margin:3px 0;font-size:15px}.card.sit li.warn b{color:#b3261e}.card.sit li.ok b{color:#0d5c38}
+.style{border-radius:10px;padding:6px 12px;margin:8px 0}.style.sb{background:#eaf1fb}.style.sr{background:#fbecea}.big2{font-size:19px}
+.btn.pick.hui{background:#fff;border-style:dashed}.btn.pick.hui.on{background:#f2b600;border-style:solid}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0}
+.qr{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.qr>div{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;text-align:center}
+.qr svg{display:block;width:100%;max-width:420px;height:auto;margin:8px auto}
+.qr a{font-size:12px;word-break:break-all;color:var(--mut)}
+input:not([type=checkbox]){font:inherit;padding:8px 10px;border:2px solid #b9b09a;border-radius:10px;width:110px}
+input[type=checkbox]{width:22px;height:22px}
+.chip i{font-style:normal}.cb{color:#9cc3ff}.cr{color:#ffada3}
+#toast{display:none;position:fixed;left:50%;top:60px;transform:translateX(-50%);color:#fff;padding:10px 18px;border-radius:999px;font-weight:700;z-index:30;max-width:92vw;text-align:center;box-shadow:0 4px 14px #0004}
+#net{position:fixed;left:8px;bottom:6px;font-size:12px;padding:2px 8px;border-radius:999px;background:#fffc;color:var(--mut);z-index:5}
+#net.ok,#net.solo,#net.local{color:var(--ok)}#net.err,#net.off{color:var(--red)}
+#modal{position:fixed;inset:0;background:#0008;z-index:40;display:flex;align-items:center;justify-content:center;padding:14px}
+#modal[hidden]{display:none}
+.mcard{background:var(--card);border-radius:14px;padding:16px;max-width:640px;max-height:88vh;overflow:auto}
+.mrow{display:flex;justify-content:flex-end;margin-top:8px}
+</style>
+</head>
+<body>
+<div id="bar"></div>
+<div id="main"><div id="board"></div><div id="panel"></div></div>
+<div id="turn">手機直拿，棋盤比較大</div><div id="toast"></div><div id="net"></div><div id="modal" hidden></div>
+<script>window.ZF_ARTIFACT = false; window.ZF_ONLINE = "https://op06dhans-eng.github.io/20261203-Formation/";</script>
+<script src="config.js?v=1"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>(() => {
+  // web/rules.js
+  var COLS = 5;
+  var ROWS = 7;
+  var IDS = ["BM", "BL", "BR", "RM", "RL", "RR"];
+  var FWD = { B: [0, 1], R: [0, -1] };
+  var P = {
+    // 可調參數
+    maxRounds: 10,
+    carVsLoose: 2,
+    carVsSquare: 0.5,
+    coneAtk: 1.5,
+    coneDef: 0.8,
+    squareDef: 1.25,
+    lineAtk: 1.2,
+    side: 1.5,
+    rear: 2,
+    meetInf: 0.9,
+    tieLoss: 0.5,
+    disAtk: 0.75,
+    disDef: 0.6,
+    winMargin: 0.15,
+    scoutRound: 3,
+    sight: 2,
+    hillDef: 1.5,
+    // 守在高地上：防守加成（高陵勿向）
+    mudCar: 0.5
+    // 戰車在泥淖裡、或衝進泥淖：戰力減半（車貴知地形）
+  };
+  // ===== 地形：棋盤是一份資料，每個點位記一種地形；規則只讀這份資料 =====
+  // map = { name, cells: { "x,y": "hill" | "mud" | "wood" } }，沒寫到的點位都是平原
+  var TERRAIN = {
+    plain: { name: "平原", pass: true },
+    hill: { name: "高地", pass: true },
+    mud: { name: "泥淖", pass: true },
+    wood: { name: "樹林", pass: false }
+  };
+  var terrAt = (S, x, y) => S && S.map && S.map.cells && S.map.cells[x + "," + y] || "plain";
+  // 能不能從一點走到另一點：之後要加「兩點之間不通」（河、牆）也只改這裡
+  var canEnter = (S, x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS && TERRAIN[terrAt(S, x, y)].pass;
+  var PLAIN_MAP = { name: "平原", cells: {} };
+  // 隨機地圖：以戰場中心對稱（紅藍條件相同）；雙方開局那一排和後方保持平原
+  function randomMap(rf) {
+    const pairs = [];
+    for (let x = 0; x < COLS; x++) pairs.push([[x, 2], [COLS - 1 - x, ROWS - 1 - 2]]);
+    pairs.push([[0, 3], [4, 3]], [[1, 3], [3, 3]], [[2, 3]]);
+    for (let i = pairs.length - 1; i > 0; i--) {
+      const j = Math.floor(rf() * (i + 1));
+      [pairs[i], pairs[j]] = [pairs[j], pairs[i]];
+    }
+    const kinds = ["hill", "mud"];
+    if (rf() < 0.6) kinds.push("wood");
+    if (rf() < 0.5) kinds.push(rf() < 0.5 ? "hill" : "mud");
+    const cells = {};
+    let k = 0;
+    for (const kind of kinds) {
+      // 樹林只放在兩翼或中線兩側：不放正中央（中路會堵死），也不放在三軍開局的正前方（第一通鼓就走不動）
+      if (kind === "wood") {
+        const ok = (p) => p.length === 2 && p.every(([x, y]) => x === 0 || x === COLS - 1 || y === 3);
+        let j = k;
+        while (j < pairs.length && !ok(pairs[j])) j++;
+        if (j >= pairs.length) continue;
+        [pairs[k], pairs[j]] = [pairs[j], pairs[k]];
+      }
+      for (const [x, y] of pairs[k]) cells[x + "," + y] = kind;
+      k++;
+    }
+    return { name: "隨機地形", cells };
+  }
+  var eq = (a, b) => a[0] === b[0] && a[1] === b[1];
+  var left = (f) => [-f[1], f[0]];
+  var right = (f) => [f[1], -f[0]];
+  var back = (f) => [-f[0], -f[1]];
+  var inB = (x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS;
+  var key = (x, y) => x + "," + y;
+  var enemyOf = (s) => s === "B" ? "R" : "B";
+  function newGame(setB, setR, opts = {}) {
+    const units = {};
+    const mk = (side, set) => {
+      for (const nm of ["L", "M", "R"]) {
+        const x = side === "B" ? { L: 1, M: 2, R: 3 }[nm] : { L: 3, M: 2, R: 1 }[nm];
+        const isCar = set.car === nm;
+        units[side + nm] = {
+          id: side + nm,
+          side,
+          nm,
+          type: isCar ? "car" : "inf",
+          str: isCar ? 3 : set.inf[nm].n,
+          str0: isCar ? 3 : set.inf[nm].n,
+          form: isCar ? null : set.inf[nm].form,
+          x,
+          y: side === "B" ? 1 : 5,
+          face: FWD[side].slice(),
+          alive: true,
+          dis: false
+        };
+      }
+    };
+    mk("B", setB);
+    mk("R", setR);
+    const S = {
+      round: 1,
+      units,
+      flank: { B: 0, R: 0 },
+      lost: { B: 0, R: 0 },
+      hui: { B: 1, R: 1 },
+      over: null,
+      maxRounds: opts.maxRounds || P.maxRounds,
+      map: opts.map || PLAIN_MAP,
+      know: { B: {}, R: {} }
+    };
+    // 指揮方式：flag＝金鼓一旗（原版，不另存欄位）；lead＝主將親率；free＝自由指揮
+    if (opts.cmd === "lead" || opts.cmd === "free") S.cmd = opts.cmd;
+    if (S.cmd === "lead") {
+      const at = (set) => ["L", "M", "R"].includes(set.gen) ? set.gen : "M";
+      // 主將所在的一軍（at）；換軍途中 at 是 null、to 是目的地
+      S.gen = { B: { at: at(setB), to: null }, R: { at: at(setR), to: null } };
+      // 各軍的既定方案：沒有接到命令時，adv＝繼續前進，hold＝守在原地
+      for (const id of IDS) units[id].plan = "adv";
+    }
+    updateKnow(S);
+    return S;
+  }
+  var clone = (S) => JSON.parse(JSON.stringify(S));
+  var cheb = (a, b) => Math.max(Math.abs(a.x - b.x), Math.abs(a.y - b.y));
+  function updateKnow(S) {
+    for (const side of ["B", "R"]) {
+      const en = enemyOf(side);
+      for (const nm of ["L", "M", "R"]) {
+        const e = S.units[en + nm];
+        if (!e.alive) continue;
+        const near = ["L", "M", "R"].some((m) => {
+          const u = S.units[side + m];
+          return u.alive && cheb(u, e) <= P.sight;
+        });
+        const k = S.know[side][e.id] || (S.know[side][e.id] = {});
+        if (near) {
+          k.type = e.type;
+          k.form = e.form;
+          k.str = e.str;
+          k.live = true;
+        } else k.live = false;
+        if (S.round >= P.scoutRound) k.type = e.type;
+      }
+    }
+  }
+  function dirName(a, t) {
+    const d = [Math.sign(a.x - t.x), Math.sign(a.y - t.y)];
+    if (eq(d, t.face)) return "front";
+    if (eq(d, back(t.face))) return "rear";
+    return "side";
+  }
+  function dirMult(a, t) {
+    const d = dirName(a, t);
+    if (d === "front") return 1;
+    if (d === "rear") return P.rear;
+    return t.type === "inf" && t.form === "鉤" ? 1 : P.side;
+  }
+  function atkBase(a, t, meeting, S, at) {
+    let p = a.str;
+    const f = [];
+    // at＝交戰地點（遭遇戰是雙方要進去的那一點；一般攻擊是被攻擊者所在的點）
+    if (a.type === "car" && S) {
+      const tx = at ? at[0] : t.x, ty = at ? at[1] : t.y;
+      if (terrAt(S, a.x, a.y) === "mud") {
+        p *= P.mudCar;
+        f.push("戰車陷在泥淖×" + P.mudCar);
+      } else if (terrAt(S, tx, ty) === "mud") {
+        p *= P.mudCar;
+        f.push("戰車衝進泥淖×" + P.mudCar);
+      }
+    }
+    if (a.type === "car") {
+      if (t.type === "inf") {
+        if (t.form === "方") {
+          p *= P.carVsSquare;
+          f.push("戰車撞方陣×" + P.carVsSquare);
+        } else {
+          p *= P.carVsLoose;
+          f.push("戰車衝步卒×" + P.carVsLoose);
+        }
+      }
+    } else {
+      if (a.form === "錐") {
+        p *= P.coneAtk;
+        f.push("錐行攻擊×" + P.coneAtk);
+      }
+      if (a.form === "橫") {
+        p *= P.lineAtk;
+        f.push("橫陣攻擊×" + P.lineAtk);
+      }
+      if (meeting) {
+        p *= P.meetInf;
+        f.push("行進中接敵×" + P.meetInf);
+      }
+    }
+    if (a.dis) {
+      p *= P.disAtk;
+      f.push("陣亂攻擊×" + P.disAtk);
+    }
+    return { p, f };
+  }
+  function defPow(t, meeting, S) {
+    let p = t.str;
+    const f = [];
+    if (S && !meeting) {
+      const tr = terrAt(S, t.x, t.y);
+      if (tr === "hill") {
+        p *= P.hillDef;
+        f.push("據守高地×" + P.hillDef);
+      }
+      if (tr === "mud" && t.type === "car") {
+        p *= P.mudCar;
+        f.push("戰車陷在泥淖×" + P.mudCar);
+      }
+    }
+    if (t.type === "inf") {
+      if (t.form === "方") {
+        p *= P.squareDef;
+        f.push("方陣防守×" + P.squareDef);
+      }
+      if (t.form === "錐") {
+        p *= P.coneDef;
+        f.push("錐行防守×" + P.coneDef);
+      }
+      if (meeting) {
+        p *= P.meetInf;
+        f.push("行進中接敵×" + P.meetInf);
+      }
+    }
+    if (t.dis) {
+      p *= P.disDef;
+      f.push("陣亂防守×" + P.disDef);
+    }
+    return { p, f };
+  }
+  var halfLoss = (s) => Math.ceil(s) / 2;
+  var KINDS = ["adv", "diagL", "diagR", "left", "right", "back", "backL", "backR", "turnL", "turnR", "turnB", "hold"];
+  var FORMS = ["方", "橫", "錐", "鉤"];
+  function resolve(S0, ordB, ordR) {
+    const S = clone(S0), U = S.units;
+    if (S.over) return { S, log: { battles: [], moves: [], notes: [] } };
+    const ord = { B: ordB, R: ordR };
+    const occ = {};
+    for (const id of IDS) if (U[id].alive) occ[key(U[id].x, U[id].y)] = id;
+    const intent = {}, log = { round: S.round, battles: [], moves: [], notes: [], orders: {} };
+    const pre = {};
+    for (const id of IDS) pre[id] = { ...U[id] };
+    const mode = S.cmd || "flag";
+    for (const side of ["B", "R"]) {
+      const o = ord[side] || { signal: "gong", flags: [] };
+      const useHui = S.round > 1 && !!o.hui && !!S.hui[side];
+      if (useHui) {
+        S.hui[side] = 0;
+        log.notes.push({ t: "hui", side });
+      }
+      let genAt = null;
+      if (mode === "lead") {
+        const G = S.gen[side];
+        if (G.at && S.round > 1 && o.gen && o.gen !== G.at && ["L", "M", "R"].includes(o.gen) && U[side + o.gen].alive) {
+          // 主將動身換到另一軍：這一回合在路上，沒有人親率
+          log.notes.push({ t: "genmove", side, from: G.at, to: o.gen });
+          G.to = o.gen;
+          G.at = null;
+        } else if (!G.at && !G.to) {
+          // 主將原本所在的一軍已被擊潰：這一回合退往還在的一軍
+          G.to = ["M", "L", "R"].find((n) => U[side + n].alive) || null;
+          if (G.to) log.notes.push({ t: "genmove", side, from: null, to: G.to });
+        }
+        genAt = G.at;
+      }
+      // 能單獨下令的：第 1 回合、舉旝、自由指揮是三軍；否則是一面旗指一軍，主將親率的那一軍另外算
+      const all = S.round === 1 || useHui || mode === "free", fl = {};
+      let used = 0;
+      for (const f of (o.flags || []).slice(0, 3)) {
+        if (!f || f.u in fl) continue;
+        if (!all && f.u !== genAt) {
+          if (used >= 1) continue;
+          used++;
+        }
+        fl[f.u] = f;
+      }
+      for (const nm of ["M", "L", "R"]) {
+        const u = U[side + nm];
+        if (!u.alive) continue;
+        const f = fl[nm];
+        const k = f ? f.k : o.signal === "drum" && u.plan !== "hold" ? "adv" : "hold";
+        log.orders[u.id] = { k, form: f && f.form, flag: !!f };
+        if (mode === "lead") {
+          log.orders[u.id].via = f ? nm === genAt ? "gen" : "flag" : o.signal === "drum" ? "plan" : "gong";
+          // 接到命令的一軍同時記下之後的方案；沒交代就照命令推定（往前的命令＝繼續前進，其餘＝守）
+          if (f) u.plan = f.plan === "adv" || f.plan === "hold" ? f.plan : ["adv", "diagL", "diagR", "left", "right"].includes(k) ? "adv" : "hold";
+          log.orders[u.id].plan = u.plan;
+        }
+        let it = { t: "hold" };
+        const go = (d, keep, canAtk, feint) => {
+          const x = u.x + d[0], y = u.y + d[1];
+          if (!keep) u.face = d;
+          if (!canEnter(S, x, y)) {
+            if (terrAt(S, x, y) === "wood" && x >= 0 && x < COLS && y >= 0 && y < ROWS) log.notes.push({ t: "wood", id: u.id });
+            return;
+          }
+          const o2 = occ[key(x, y)];
+          if (!o2) it = { t: "move", x, y, feint: !!feint };
+          else if (U[o2].side !== side && canAtk) it = { t: "atk", tg: o2 };
+        };
+        if (k === "form") {
+          if (u.type === "inf" && FORMS.includes(f.form)) u.form = f.form;
+        } else if (k === "turnL") u.face = left(u.face);
+        else if (k === "turnR") u.face = right(u.face);
+        else if (k === "turnB") u.face = back(u.face);
+        else if (k === "adv") go(u.face.slice(), false, true);
+        else if (k === "left") go(left(u.face), false, true);
+        else if (k === "right") go(right(u.face), false, true);
+        else if (k === "back") go(back(u.face), true, false, !u.dis);
+        else if (k === "diagL") {
+          const l = left(u.face);
+          go([u.face[0] + l[0], u.face[1] + l[1]], true, false);
+        } else if (k === "diagR") {
+          const r = right(u.face);
+          go([u.face[0] + r[0], u.face[1] + r[1]], true, false);
+        } else if (k === "backL") {
+          const l = left(u.face), b = back(u.face);
+          go([b[0] + l[0], b[1] + l[1]], true, false);
+        } else if (k === "backR") {
+          const r = right(u.face), b = back(u.face);
+          go([b[0] + r[0], b[1] + r[1]], true, false);
+        }
+        intent[u.id] = it;
+      }
+    }
+    for (const side of ["B", "R"]) {
+      const seen = {};
+      // 舉旗指定的命令優先：旗令的部隊和照金鼓前進的友軍搶同一點時，讓旗令的部隊過去
+      const byFlag = ["M", "L", "R"].sort((a, b) => !!(log.orders[side + b] && log.orders[side + b].flag) - !!(log.orders[side + a] && log.orders[side + a].flag));
+      for (const nm of byFlag) {
+        const it = intent[side + nm];
+        if (!it || it.t !== "move") continue;
+        const kk = key(it.x, it.y);
+        if (seen[kk]) {
+          intent[side + nm] = { t: "hold" };
+          log.notes.push({ t: "blocked", id: side + nm });
+        } else seen[kk] = 1;
+      }
+    }
+    const meetings = [];
+    for (const nb of ["M", "L", "R"]) for (const nr of ["M", "L", "R"]) {
+      const a = intent["B" + nb], b = intent["R" + nr];
+      if (a && b && a.t === "move" && b.t === "move" && a.x === b.x && a.y === b.y) {
+        meetings.push({ a: "B" + nb, b: "R" + nr, x: a.x, y: a.y });
+        intent["B" + nb] = { t: "meet" };
+        intent["R" + nr] = { t: "meet" };
+      }
+    }
+    const loss = {}, dead = {}, retreat = {}, enter = {};
+    const addLoss = (id, v) => {
+      loss[id] = (loss[id] || 0) + v;
+    };
+    for (const m of meetings) {
+      const A = U[m.a], B = U[m.b];
+      const at = [m.x, m.y], ab = atkBase(A, B, true, S, at), bd = defPow(B, true, S), ba = atkBase(B, A, true, S, at), ad = defPow(A, true, S);
+      const rA = ab.p / bd.p, rB = ba.p / ad.p;
+      const rec = { type: "meet", x: m.x, y: m.y, units: [m.a, m.b] };
+      if (Math.abs(rA - rB) < 1e-9) {
+        addLoss(m.a, P.tieLoss);
+        addLoss(m.b, P.tieLoss);
+        rec.result = "tie";
+        rec.ratio = rA;
+      } else {
+        const [at, df, r, apw, dpw] = rA > rB ? [A, B, rA, ab, bd] : [B, A, rB, ba, ad];
+        Object.assign(rec, { atk: [{ id: at.id, dir: "front", pow: apw.p, f: apw.f }], def: df.id, defPow: dpw.p, defF: dpw.f, ratio: r });
+        rec.result = outcome(r, [{ id: at.id, pow: apw.p }], df, addLoss, dead, null, U, false);
+        if (r >= 1) enter[at.id] = { x: m.x, y: m.y };
+      }
+      log.battles.push(rec);
+    }
+    const edges = {};
+    for (const id of IDS) {
+      const it = intent[id];
+      if (it && it.t === "atk") (edges[it.tg] || (edges[it.tg] = [])).push(id);
+    }
+    const pursue = {}, newDis = {};
+    for (const t of Object.keys(edges)) {
+      const it = intent[t];
+      if (!it || it.t !== "move" || !it.feint) continue;
+      const T = U[t];
+      edges[t] = edges[t].filter((a) => {
+        if (dirName(U[a], T) !== "front") return true;
+        pursue[a] = { x: T.x, y: T.y };
+        newDis[a] = 1;
+        intent[a] = { t: "lured" };
+        log.notes.push({ t: "lured", id: a, by: t, x: T.x, y: T.y });
+        return false;
+      });
+    }
+    const ratioOn = (t) => {
+      const T = U[t];
+      const d = defPow(T, false, S).p;
+      return (edges[t] || []).reduce((s, a) => s + atkBase(U[a], T, false, S).p * dirMult(U[a], T), 0) / d;
+    };
+    const cancel = [];
+    for (const id of IDS) {
+      const it = intent[id];
+      if (!it || it.t !== "atk") continue;
+      const jt = intent[it.tg];
+      if (jt && jt.t === "atk" && jt.tg === id && id < it.tg) {
+        const r1 = ratioOn(it.tg), r2 = ratioOn(id);
+        if (Math.abs(r1 - r2) < 1e-9) cancel.push([id, it.tg, true], [it.tg, id, true]);
+        else if (r1 > r2) cancel.push([it.tg, id, false]);
+        else cancel.push([id, it.tg, false]);
+      }
+    }
+    const tied = {};
+    for (const [a, t, tie] of cancel) {
+      edges[t] = edges[t].filter((x) => x !== a);
+      if (tie) {
+        const kk = [a, t].sort().join();
+        if (!tied[kk]) {
+          tied[kk] = 1;
+          addLoss(a, P.tieLoss);
+          addLoss(t, P.tieLoss);
+          log.battles.push({ type: "clash", units: [a, t], result: "tie" });
+        }
+      }
+    }
+    for (const t of IDS) {
+      const as = edges[t];
+      if (!as || !as.length) continue;
+      const T = U[t], d = defPow(T, false, S);
+      const atk = as.map((a) => {
+        const b = atkBase(U[a], T, false, S), dn = dirName(U[a], T), dm = dirMult(U[a], T);
+        return { id: a, dir: dn, mult: dm, pow: b.p * dm, f: b.f };
+      });
+      const tot = atk.reduce((s, a) => s + a.pow, 0), r = tot / d.p;
+      const rec = { type: "attack", atk, def: t, defPow: d.p, defF: d.f, ratio: r, vsDis: !!T.dis };
+      const decisive = atk.some((a) => a.mult > 1);
+      rec.result = outcome(r, atk, T, addLoss, dead, retreat, U, decisive);
+      rec.flank = r >= 1 && decisive;
+      if (rec.flank) S.flank[U[as[0]].side]++;
+      log.battles.push(rec);
+    }
+    for (const id of IDS) {
+      const u = U[id];
+      if (!u.alive) continue;
+      if (loss[id]) u.str = Math.max(0, u.str - loss[id]);
+      if (dead[id] || u.str <= 0) {
+        u.alive = false;
+        u.str = 0;
+        delete occ[key(u.x, u.y)];
+        log.notes.push({ t: "destroyed", id });
+      }
+    }
+    for (const id of IDS) {
+      const u = U[id];
+      if (!u.alive || retreat[id]) continue;
+      const it = intent[id];
+      let to = null;
+      if (it && it.t === "move") to = it;
+      else if (enter[id]) to = enter[id];
+      if (to && !occ[key(to.x, to.y)]) {
+        delete occ[key(u.x, u.y)];
+        log.moves.push({ id, from: [u.x, u.y], to: [to.x, to.y] });
+        u.x = to.x;
+        u.y = to.y;
+        occ[key(u.x, u.y)] = id;
+      }
+    }
+    for (const id of IDS) {
+      const u = U[id], to = pursue[id];
+      if (!to || !u.alive || retreat[id] || occ[key(to.x, to.y)]) continue;
+      delete occ[key(u.x, u.y)];
+      log.moves.push({ id, from: [u.x, u.y], to: [to.x, to.y], pursue: true });
+      u.x = to.x;
+      u.y = to.y;
+      occ[key(u.x, u.y)] = id;
+    }
+    for (const id of IDS) U[id].dis = !!(newDis[id] && U[id].alive);
+    const want = {};
+    for (const id of IDS) {
+      const u = U[id];
+      if (!u.alive || !retreat[id]) continue;
+      const b = back(FWD[u.side]);
+      const x = u.x + b[0], y = u.y + b[1];
+      want[id] = canEnter(S, x, y) && !occ[key(x, y)] ? key(x, y) : null;
+    }
+    for (const id of Object.keys(want)) {
+      const u = U[id], w = want[id];
+      const clash = w && Object.keys(want).some((o) => o !== id && want[o] === w);
+      if (!w || clash) {
+        u.alive = false;
+        u.str = 0;
+        log.notes.push({ t: "routed", id });
+      }
+    }
+    for (const id of Object.keys(want)) {
+      const u = U[id];
+      if (!u.alive) {
+        delete occ[key(u.x, u.y)];
+        continue;
+      }
+      const [x, y] = want[id].split(",").map(Number);
+      delete occ[key(u.x, u.y)];
+      log.moves.push({ id, from: [u.x, u.y], to: [x, y], retreat: true });
+      u.x = x;
+      u.y = y;
+      occ[want[id]] = id;
+    }
+    for (const side of ["B", "R"]) S.lost[side] = ["L", "M", "R"].filter((n) => !U[side + n].alive).length;
+    const total = (s) => ["L", "M", "R"].reduce((a, n) => a + U[s + n].str, 0);
+    if (S.lost.B >= 2 || S.lost.R >= 2) {
+      S.over = { by: "rout", winner: S.lost.B >= 2 && S.lost.R >= 2 ? null : S.lost.B >= 2 ? "R" : "B" };
+    } else if (S.round >= S.maxRounds) {
+      const tb = total("B"), tr = total("R");
+      if (S.flank.B !== S.flank.R) S.over = { by: "flank", winner: S.flank.B > S.flank.R ? "B" : "R" };
+      else if (tb > tr * (1 + P.winMargin)) S.over = { by: "strength", winner: "B" };
+      else if (tr > tb * (1 + P.winMargin)) S.over = { by: "strength", winner: "R" };
+      else S.over = { by: "draw", winner: null };
+    }
+    if (mode === "lead") for (const side of ["B", "R"]) {
+      const G = S.gen[side];
+      if (G.to) {
+        if (U[side + G.to].alive) G.at = G.to;
+        G.to = null;
+      }
+      if (G.at && !U[side + G.at].alive) {
+        G.at = null;
+        log.notes.push({ t: "genlost", side });
+      }
+    }
+    S.round++;
+    updateKnow(S);
+    log.pre = pre;
+    return { S, log };
+  }
+  function outcome(r, atk, T, addLoss, dead, retreat, U, decisive) {
+    const main = atk.slice().sort((a, b) => b.pow - a.pow || (a.id < b.id ? -1 : 1))[0].id;
+    if (!decisive) {
+      if (r >= 2) {
+        addLoss(T.id, halfLoss(T.str));
+        if (retreat) retreat[T.id] = 1;
+        return "half";
+      }
+    } else if (r >= 2) {
+      dead[T.id] = 1;
+      return "destroy";
+    }
+    if (decisive && r >= 1.5) {
+      addLoss(T.id, halfLoss(T.str));
+      if (retreat) retreat[T.id] = 1;
+      return "half";
+    }
+    if (r >= 1) {
+      addLoss(T.id, 1);
+      addLoss(main, 0.5);
+      if (retreat) retreat[T.id] = 1;
+      return "push";
+    }
+    if (r >= 2 / 3) {
+      addLoss(main, 1);
+      addLoss(T.id, 0.5);
+      return "repulse";
+    }
+    for (const a of atk) addLoss(a.id, halfLoss(U[a.id].str));
+    return "rout";
+  }
+  function optionsFor(S, id) {
+    const u = S.units[id], out = [];
+    if (!u || !u.alive) return out;
+    const occ = {};
+    for (const i of IDS) if (S.units[i].alive) occ[key(S.units[i].x, S.units[i].y)] = i;
+    const l = left(u.face), r = right(u.face), f = u.face, b = back(u.face);
+    const tryGo = (k, d, canAtk) => {
+      const x = u.x + d[0], y = u.y + d[1];
+      if (!canEnter(S, x, y)) return;
+      const o = occ[key(x, y)];
+      if (!o) out.push({ k, t: "move", x, y, feint: k === "back" && !u.dis });
+      else if (S.units[o].side !== u.side && canAtk) out.push({ k, t: "atk", x, y, tg: o, dir: dirName({ x: u.x, y: u.y }, S.units[o]), hook: S.units[o].form === "鉤" });
+    };
+    tryGo("adv", f, true);
+    tryGo("diagL", [f[0] + l[0], f[1] + l[1]], false);
+    tryGo("diagR", [f[0] + r[0], f[1] + r[1]], false);
+    tryGo("left", l, true);
+    tryGo("right", r, true);
+    tryGo("back", b, false);
+    tryGo("backL", [b[0] + l[0], b[1] + l[1]], false);
+    tryGo("backR", [b[0] + r[0], b[1] + r[1]], false);
+    out.push({ k: "turnL", t: "turn", face: l }, { k: "turnR", t: "turn", face: r }, { k: "turnB", t: "turn", face: b }, { k: "hold", t: "hold" });
+    if (u.type === "inf") {
+      for (const fm of FORMS) if (fm !== u.form) out.push({ k: "form", t: "form", form: fm });
+    }
+    return out;
+  }
+  function viewFor(S, side) {
+    const en = enemyOf(side), units = {};
+    for (const id of IDS) {
+      const u = S.units[id];
+      if (u.side === side) {
+        units[id] = { ...u };
+        continue;
+      }
+      const k = (S.know[side] || {})[id] || {};
+      units[id] = {
+        id,
+        side: u.side,
+        nm: u.nm,
+        x: u.x,
+        y: u.y,
+        face: u.face,
+        alive: u.alive,
+        dis: u.dis,
+        type: k.type || null,
+        form: k.live ? u.form : null,
+        str: k.live ? u.str : null,
+        // 走出視線後，記得上一次看到的兵力和陣形（畫面上以「？」標示）
+        seen: !k.live && k.str != null ? { str: k.str, form: k.form || null } : null,
+        live: !!k.live
+      };
+    }
+    return { round: S.round, maxRounds: S.maxRounds, units, flank: S.flank, lost: S.lost, hui: S.hui, over: S.over, map: S.map || null, cmd: S.cmd || "flag", gen: S.gen ? S.gen[side] : null };
+  }
+  function pubView(S) {
+    const units = {};
+    for (const id of IDS) {
+      const u = S.units[id];
+      units[id] = { id, side: u.side, nm: u.nm, x: u.x, y: u.y, face: u.face, alive: u.alive, dis: u.dis, type: null, form: null, str: null };
+    }
+    return { round: S.round, maxRounds: S.maxRounds, units, flank: S.flank, lost: S.lost, hui: S.hui, over: S.over, map: S.map || null, cmd: S.cmd || "flag" };
+  }
+  function validSetup(s) {
+    if (!s || !["L", "M", "R"].includes(s.car) || !s.inf) return false;
+    if (s.gen != null && !["L", "M", "R"].includes(s.gen)) return false;
+    const o = ["L", "M", "R"].filter((x) => x !== s.car);
+    let sum = 0;
+    for (const n of o) {
+      const a = s.inf[n];
+      if (!a || !Number.isInteger(a.n) || a.n < 1 || a.n > 5 || !FORMS.includes(a.form)) return false;
+      sum += a.n;
+    }
+    return sum === 6;
+  }
+  var fullView = (S) => ({ round: S.round, maxRounds: S.maxRounds, units: S.units, flank: S.flank, lost: S.lost, hui: S.hui, over: S.over, map: S.map || null, cmd: S.cmd || "flag", gens: S.gen || null });
+
+  // web/board.js
+  var BLUE = "#2456a6";
+  var RED = "#b83227";
+  var OK = "#1e8e5a";
+  var OR = "#e07b00";
+  var SX = 100;
+  var SY = 86;
+  var OX = 62;
+  var OY = 50;
+  var VB = { w: OX * 2 + SX * 4, h: OY * 2 + SY * 6 + 26 };
+  var NM = { L: "左軍", M: "中軍", R: "右軍" };
+  function geom(flip) {
+    return { px: (x) => OX + (flip ? 4 - x : x) * SX, py: (y) => OY + (flip ? y : 6 - y) * SY, sd: (d) => flip ? [-d[0], d[1]] : [d[0], -d[1]] };
+  }
+  function unitLine2(u) {
+    if (u.str == null && u.seen) return u.type === "car" ? `戰車 ${u.seen.str * 2} 乘？` : `${{ 方: "方陣", 橫: "橫陣", 錐: "錐行", 鉤: "鉤行" }[u.seen.form] || "步卒"} ${u.seen.str * 30}？`;
+    if (u.type === "car") return u.str == null ? "戰車 ？" : `戰車 ${u.str * 2} 乘`;
+    if (u.type === "inf") return u.str == null ? "步卒 ？" : `${u.form === "方" ? "方陣" : u.form === "橫" ? "橫陣" : u.form === "錐" ? "錐行" : "鉤行"} ${u.str * 30}`;
+    return "配置不明";
+  }
+  var unitName = (u, me) => (me && u.side === me ? "我" : u.side === "B" ? "藍" : "紅") + NM[u.nm];
+  function arrowPath(x1, y1, x2, y2, s0, e0) {
+    const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    const ax = x1 + ux * s0, ay = y1 + uy * s0, bx = x2 - ux * e0, by = y2 - uy * e0;
+    return { line: `M${ax},${ay} L${bx},${by}`, head: `M${bx + ux * 16},${by + uy * 16} L${bx - uy * 11},${by + ux * 11} L${bx + uy * 11},${by - ux * 11} Z` };
+  }
+  function boardSvg(o) {
+    const g = geom(o.flip), cols = ["左翼", "左路", "中路", "右路", "右翼"];
+    let s = `<svg viewBox="0 0 ${VB.w} ${VB.h}" xmlns="http://www.w3.org/2000/svg" class="bd">`;
+    for (const x of [0, 4]) s += `<rect x="${g.px(x) - 44}" y="${OY - 30}" width="88" height="${SY * 6 + 60}" rx="12" fill="#efe4c4"/>`;
+    // 地形：畫在點位底下
+    const cells = o.map && o.map.cells || {};
+    for (const k of Object.keys(cells)) {
+      const [cx, cy] = k.split(",").map(Number), x = g.px(cx), y = g.py(cy), t = cells[k];
+      const fill = { hill: "#d6b683", mud: "#8f9a86", wood: "#6f9a5c" }[t] || "#ddd", ink = { hill: "#7a5320", mud: "#3f4a45", wood: "#23471c" }[t] || "#555";
+      s += `<g><rect x="${x - 48}" y="${y - 41}" width="96" height="82" rx="12" fill="${fill}" stroke="${ink}" stroke-opacity=".45" stroke-width="2"/>`;
+      if (t === "hill") s += `<ellipse cx="${x}" cy="${y + 4}" rx="38" ry="27" fill="none" stroke="${ink}" stroke-opacity=".45" stroke-width="2"/><ellipse cx="${x}" cy="${y + 2}" rx="24" ry="16" fill="#e6cc9f" stroke="${ink}" stroke-opacity=".45" stroke-width="2"/>`;
+      if (t === "mud") s += [-20, 0, 20].map((d) => `<path d="M${x - 36},${y + d + 6} q9,-8 18,0 t18,0 t18,0 t18,0" fill="none" stroke="${ink}" stroke-opacity=".5" stroke-width="2.5"/>`).join("");
+      if (t === "wood") s += [[-28, 4], [0, -6], [28, 4], [-14, 28], [14, 28]].map(([dx, dy]) => `<path d="M${x + dx},${y + dy - 20} l12,20 h-24 z" fill="#2f6b2a"/><rect x="${x + dx - 2}" y="${y + dy}" width="4" height="7" fill="#5a3a1c"/>`).join("");
+      s += `<text x="${x - 43}" y="${y - 27}" font-size="14" font-weight="700" fill="${ink}">${TERRAIN[t] ? TERRAIN[t].name : ""}${t === "wood" ? "・不能進" : ""}</text></g>`;
+    }
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 7; y++) {
+      if (x < 4) s += `<line x1="${g.px(x)}" y1="${g.py(y)}" x2="${g.px(x + 1)}" y2="${g.py(y)}" stroke="#cdc6b2" stroke-width="2"/>`;
+      if (y < 6) s += `<line x1="${g.px(x)}" y1="${g.py(y)}" x2="${g.px(x)}" y2="${g.py(y + 1)}" stroke="#cdc6b2" stroke-width="2"/>`;
+    }
+    for (let x = 0; x < 5; x++) for (let y = 0; y < 7; y++) s += `<circle cx="${g.px(x)}" cy="${g.py(y)}" r="5" fill="#fff" stroke="#a79f88" stroke-width="2"/>`;
+    for (let i = 0; i < 5; i++) s += `<text x="${OX + i * SX}" y="${VB.h - 8}" text-anchor="middle" font-size="17" fill="#7a7361">${cols[i]}</text>`;
+    for (const a of o.arrows || []) {
+      const p = arrowPath(g.px(a.from[0]), g.py(a.from[1]), g.px(a.to[0]), g.py(a.to[1]), a.s0 ?? 40, a.e0 ?? 44);
+      s += `<path d="${p.line}" stroke="${a.col}" stroke-width="${a.w || 9}" stroke-linecap="round" fill="none" opacity="${a.op || 1}" ${a.dash ? 'stroke-dasharray="3 12"' : ""}/><path d="${p.head}" fill="${a.col}" opacity="${a.op || 1}"/>`;
+    }
+    for (const u of o.units) {
+      if (u.hide) continue;
+      const c = u.side === "B" ? BLUE : RED, x = g.px(u.x), y = g.py(u.y), d = g.sd(u.face);
+      const tri = `<path d="M${x + d[0] * 44 - d[1] * 12},${y + d[1] * 31 + d[0] * 12} L${x + d[0] * 44 + d[1] * 12},${y + d[1] * 31 - d[0] * 12} L${x + d[0] * 60},${y + d[1] * 46} Z" fill="${c}"/>`;
+      const sel = o.sel === u.id ? `<rect x="${x - 47}" y="${y - 34}" width="94" height="68" rx="12" fill="none" stroke="#f2b600" stroke-width="5"/>` : "";
+      s += `<g data-u="${u.id}" opacity="${u.alpha ?? 1}" class="${o.me && u.side === o.me ? "mine" : ""}">${tri}<rect x="${x - 42}" y="${y - 29}" width="84" height="58" rx="9" fill="${c}"/>${sel}
+      <text x="${x}" y="${y - 5}" text-anchor="middle" font-size="18" font-weight="700" fill="#fff">${unitName(u, o.me)}</text>
+      <text x="${x}" y="${y + 18}" text-anchor="middle" font-size="15" fill="#fff">${unitLine2(u)}</text>
+      ${u.dis ? `<rect x="${x + 8}" y="${y - 41}" width="44" height="21" rx="10" fill="${OR}" stroke="#fff" stroke-width="2"/><text x="${x + 30}" y="${y - 26}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">陣亂</text>` : ""}${u.gen ? `<rect x="${x - 52}" y="${y - 41}" width="44" height="21" rx="10" fill="#8a1c14" stroke="#fff" stroke-width="2"/><text x="${x - 30}" y="${y - 26}" text-anchor="middle" font-size="13" font-weight="700" fill="#fff">主將</text>` : ""}</g>`;
+    }
+    for (const m of o.marks || []) {
+      const u = o.units.find((z) => z.id === m.id);
+      if (!u) continue;
+      const x = g.px(u.x), y = g.py(u.y);
+      const mw = Math.max(80, m.text.length * 15 + 14);
+      s += `<g><rect x="${x - mw / 2}" y="${y + 31}" width="${mw}" height="22" rx="11" fill="#fff" stroke="${m.col}" stroke-width="2"/><text x="${x}" y="${y + 47}" text-anchor="middle" font-size="14" font-weight="700" fill="${m.col}">${m.text}</text></g>`;
+    }
+    for (const p of o.opts || []) {
+      const x = g.px(p.x), y = g.py(p.y), col = p.t === "atk" ? OR : OK;
+      s += `<g data-opt="${p.i}" class="opt"><circle cx="${x}" cy="${y}" r="${p.t === "atk" ? 50 : 30}" fill="${col}" fill-opacity="${p.t === "atk" ? 0.12 : 0.22}" stroke="${col}" stroke-width="5" stroke-dasharray="${p.t === "atk" ? "" : "9 6"}"/>${p.t === "atk" ? "" : `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="16" font-weight="700" fill="${col}">${p.label || ""}</text>`}</g>`;
+    }
+    for (const b of o.badges || []) {
+      const x = g.px(b.x), y = g.py(b.y) + (b.below ? 92 : 0), w = Math.max(70, b.text.length * 17 + 26);
+      s += `<g><rect x="${x - w / 2}" y="${y - 58}" width="${w}" height="30" rx="15" fill="${b.col}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y - 37}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">${b.text}</text>${b.sub ? `<text x="${x}" y="${y - 64}" text-anchor="middle" font-size="15" font-weight="700" fill="${OR}" stroke="#fff" stroke-width="3" paint-order="stroke">${b.sub}</text>` : ""}</g>`;
+    }
+    return s + "</svg>";
+  }
+  var lerp = (a, b, t) => a + (b - a) * t;
+  var tween = (ms, fn, ctl) => new Promise((res) => {
+    const t0 = performance.now();
+    (function step(now) {
+      const t = ctl && ctl.skip ? 1 : Math.min(1, (now - t0) / ms);
+      fn(t);
+      if (t < 1) requestAnimationFrame(step);
+      else res();
+    })(t0);
+  });
+  var wait = (ms, ctl) => new Promise((res) => {
+    if (ctl && ctl.skip) return res();
+    const t = setTimeout(res, ms);
+    if (ctl) ctl.wake = () => {
+      clearTimeout(t);
+      res();
+    };
+  });
+  var BADGE = { destroy: "擊潰", half: "折損一半", push: "擊退", repulse: "攻不動", rout: "攻方大敗", tie: "相持" };
+  async function playRound(el, last, post, base, ctl) {
+    const pre = last.pre, log = last.log, ids = Object.keys(pre).filter((id) => pre[id].alive);
+    const col = (id) => id[0] === "B" ? BLUE : RED;
+    const mv = {}, rt = {};
+    for (const m of log.moves) (m.retreat ? rt : mv)[m.id] = m;
+    const lunges = [];
+    for (const b of log.battles) {
+      if (b.type === "meet") {
+        for (const id of b.units) if (!mv[id]) lunges.push({ id, to: [b.x, b.y], k: 0.42 });
+      }
+      if (b.type === "meet") {
+        for (const id of b.units) if (mv[id]) mv[id].meet = true;
+      }
+      if (b.type === "attack") for (const a of b.atk) lunges.push({ id: a.id, to: [pre[b.def].x, pre[b.def].y], k: 0.3 });
+      if (b.type === "clash") {
+        const [a, c] = b.units;
+        lunges.push({ id: a, to: [pre[c].x, pre[c].y], k: 0.3 }, { id: c, to: [pre[a].x, pre[a].y], k: 0.3 });
+      }
+    }
+    const face = (id) => post[id] && post[id].alive ? post[id].face : pre[id].face;
+    const frame = (t, stage2, extra = {}) => {
+      const units = ids.map((id) => {
+        const u = { ...pre[id], face: face(id) };
+        let x = u.x, y = u.y;
+        if (stage2 === 0) {
+          if (mv[id]) {
+            x = lerp(mv[id].from[0], mv[id].to[0], t);
+            y = lerp(mv[id].from[1], mv[id].to[1], t);
+          }
+          const l = lunges.find((z) => z.id === id);
+          if (l && !mv[id]) {
+            const k = Math.sin(Math.PI * t) * l.k;
+            x = lerp(u.x, l.to[0], k);
+            y = lerp(u.y, l.to[1], k);
+          }
+        } else {
+          if (mv[id]) {
+            x = mv[id].to[0];
+            y = mv[id].to[1];
+          }
+          if (rt[id] && stage2 === 2) {
+            x = lerp(rt[id].from[0], rt[id].to[0], t);
+            y = lerp(rt[id].from[1], rt[id].to[1], t);
+          }
+          if (post[id] && !post[id].alive) u.alpha = stage2 === 2 ? 1 - t : 1;
+          if (stage2 === 2 && post[id] && post[id].alive) {
+            u.str = post[id].str ?? u.str;
+            u.form = post[id].form ?? u.form;
+          }
+          if (stage2 >= 1 && post[id]) u.dis = post[id].dis;
+        }
+        return { ...u, x, y };
+      });
+      el.innerHTML = boardSvg({ ...base, units, ...extra });
+    };
+    const arrows = [];
+    for (const b of log.battles) if (b.type === "attack") for (const a of b.atk) arrows.push({ from: [pre[a.id].x, pre[a.id].y], to: [pre[b.def].x, pre[b.def].y], col: OR, w: 8, op: 0.55 });
+    for (const m of Object.values(mv)) arrows.push({ from: m.from, to: m.to, col: col(m.id), w: 6, op: 0.35, s0: 0, e0: 50 });
+    frame(0, 0, { arrows });
+    await wait(500, ctl);
+    await tween(1100, (t) => frame(t, 0, { arrows }), ctl);
+    const badges = [];
+    for (const b of log.battles) {
+      if (b.type === "clash") {
+        const a = pre[b.units[0]], c = pre[b.units[1]];
+        badges.push({ x: (a.x + c.x) / 2, y: (a.y + c.y) / 2, text: "相持", col: "#6b5d3a" });
+        continue;
+      }
+      if (b.type === "meet" && b.result === "tie") {
+        badges.push({ x: b.x, y: b.y, text: "相持", col: "#6b5d3a" });
+        continue;
+      }
+      const d = pre[b.def], atkSide = b.atk[0].id[0], good = ["destroy", "half", "push"].includes(b.result);
+      const fl = b.type === "attack" ? b.atk.find((a) => a.dir === "rear") || b.atk.find((a) => a.dir === "side") : null;
+      const dpos = b.type === "meet" ? { x: b.x, y: b.y } : { x: d.x, y: d.y };
+      badges.push({ ...dpos, text: BADGE[b.result], col: good ? col(atkSide) : col(b.def) });
+      if (fl) badges.push({ ...dpos, below: true, col: OR, text: fl.dir === "rear" ? "背後受襲 ×2" : fl.mult > 1 ? "側面受襲 ×1.5" : "側面受襲・鉤行擋住" });
+    }
+    for (const n of log.notes) if (n.t === "lured") {
+      const f = log.moves.find((m) => m.id === n.by), g = geom(base.flip), fUp = f ? g.py(f.to[1]) < g.py(n.y) : true;
+      badges.push({ x: n.x, y: n.y, below: fUp, text: "撲空・陣亂", col: OR });
+      if (f) badges.push({ x: f.to[0], y: f.to[1], below: !fUp, text: "佯退", col: col(n.by) });
+    }
+    if (badges.length) {
+      frame(1, 1, { badges });
+      await wait(badges.some((b) => b.below || b.text.includes("陣亂")) ? 2200 : 1500, ctl);
+    }
+    if (Object.keys(rt).length || ids.some((id) => post[id] && !post[id].alive)) await tween(800, (t) => frame(t, 2, { badges }), ctl);
+  }
+
+  // web/scene3d.js
+  var TAU = Math.PI * 2;
+  var lerp2 = (a, b, t) => a + (b - a) * t;
+  var clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+  var ease = (t) => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  var angDiff = (a, b) => {
+    let d = (b - a) % TAU;
+    if (d > Math.PI) d -= TAU;
+    if (d < -Math.PI) d += TAU;
+    return d;
+  };
+  var CS = 28;
+  var RS = 24;
+  var wx = (x) => (x - 2) * CS;
+  var wz = (y) => -(y - 3) * RS;
+  var yawOf = (f) => Math.atan2(f[0], -f[1]);
+  var NMT = { L: "左軍", M: "中軍", R: "右軍" };
+  var TEAMC = {
+    B: { torso: 2905768, arms: 3827389, legs: 2894904, helm: 3827389, brim: 14076064, crest: 15255664, pauld: 5210064, chest: 14076064, belt: 2759184, car: 2905768, flag: "#2456a6" },
+    R: { torso: 11024938, arms: 9646111, legs: 3680298, helm: 8006178, brim: 9312784, crest: 15222330, pauld: 9056806, chest: 12076335, belt: 2759184, car: 10496538, flag: "#b83227" }
+  };
+  var FS = 1.5;
+  var CSCALE = 1.25;
+  var NMAX = 300;
+  function layout(form, n) {
+    const P2 = [], sx = 1.95, sz = 2;
+    if (form === "錐") {
+      let r = 0, k = 0;
+      while (k < n) {
+        const w = Math.min(2 * r + 1, 13);
+        for (let i = 0; i < w && k < n; i++, k++) P2.push([(i - (w - 1) / 2) * sx * 0.92, -r * sz * 0.95]);
+        r++;
+      }
+    } else if (form === "鉤") {
+      // 鉤行：沿用陣法立體版的排法，正面一塊，兩翼往後彎成鉤（倒過來的ㄇ字），兩翼的人轉身朝外
+      const m = Math.max(3, Math.round(n * 0.6)), cols = Math.min(9, Math.max(3, Math.ceil(m / 2))), half = (cols - 1) / 2 * sx;
+      for (let k = 0; k < m; k++) {
+        const row = Math.floor(k / cols), inRow = Math.min(cols, m - row * cols);
+        P2.push([(k % cols - (inRow - 1) / 2) * sx, -row * sz]);
+      }
+      for (let k = 0; k < n - m; k++) {
+        const s = k % 2 ? 1 : -1, d = Math.floor(k / 2), col = d % 2, dep = Math.floor(d / 2);
+        P2.push([s * (half + sx * (0.9 + col)), -sz * 0.6 - dep * sz, s * Math.PI / 2]);
+      }
+    } else if (form === "橫") {
+      // 橫陣：寬而淺，一字排開（兩到三排）
+      const cols = Math.min(16, Math.max(4, Math.ceil(n / Math.max(2, Math.ceil(n / 16))))), hx = 1.6;
+      for (let k = 0; k < n; k++) {
+        const row = Math.floor(k / cols), inRow = Math.min(cols, n - row * cols);
+        P2.push([(k % cols - (inRow - 1) / 2) * hx, -row * sz * 0.9]);
+      }
+    } else if (form === "?") {
+      // 配置不明：鬆散的一團，不排成任何陣形
+      let sd = 7;
+      const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+      for (let k = 0; k < n; k++) {
+        const a = k * 2.39996, r = Math.sqrt(k + 0.5) * 1.55;
+        P2.push([Math.cos(a) * r * 1.25 + (rnd() - 0.5) * 1.2, Math.sin(a) * r * 0.85 + (rnd() - 0.5) * 1.2]);
+      }
+    } else {
+      // 方陣：方正而厚，前後排數和左右列數相近
+      const cols = Math.max(3, Math.ceil(Math.sqrt(n)));
+      for (let k = 0; k < n; k++) {
+        const row = Math.floor(k / cols), inRow = Math.min(cols, n - row * cols);
+        P2.push([(k % cols - (inRow - 1) / 2) * sx, -row * sz]);
+      }
+    }
+    const hi = Math.max(...P2.map((p) => p[1])), lo = Math.min(...P2.map((p) => p[1])), mid = (hi + lo) / 2;
+    return P2.map((p) => [p[0], p[1] - mid, p[2] || 0]);
+  }
+  var carLayout = (n) => Array.from({ length: n }, (_, k) => {
+    const cols = Math.min(3, n), row = Math.floor(k / cols), inRow = Math.min(cols, n - row * cols);
+    return [(k % cols - (inRow - 1) / 2) * 6.2, 4.2 - row * 10.5];
+  });
+  function createScene(host, opt = {}) {
+    const T = window.THREE;
+    if (getComputedStyle(host).position === "static") host.style.position = "relative";
+    host.innerHTML = "";
+    const canvas = document.createElement("canvas");
+    canvas.style.cssText = "display:block;width:100%;height:100%;touch-action:none";
+    host.appendChild(canvas);
+    const over = document.createElement("div");
+    over.style.cssText = "position:absolute;inset:0;overflow:hidden;pointer-events:none";
+    host.appendChild(over);
+    const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    const scene = new T.Scene(), HORIZON = 14853226;
+    scene.background = new T.Color(HORIZON);
+    scene.fog = new T.Fog(HORIZON, 150, 520);
+    const camera = new T.PerspectiveCamera(42, 1, 1, 900);
+    {
+      const g = new T.SphereGeometry(600, 24, 14), p = g.attributes.position, cols = [], top = new T.Color(5658495), hor = new T.Color(HORIZON), low = new T.Color(12157016), c = new T.Color();
+      for (let i = 0; i < p.count; i++) {
+        const y = p.getY(i) / 600;
+        if (y >= 0) c.copy(hor).lerp(top, Math.pow(y, 0.55));
+        else c.copy(hor).lerp(low, Math.min(1, -y * 3));
+        cols.push(c.r, c.g, c.b);
+      }
+      g.setAttribute("color", new T.Float32BufferAttribute(cols, 3));
+      scene.add(new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, side: T.BackSide, fog: false, depthWrite: false })));
+    }
+    scene.add(new T.HemisphereLight(16770756, 6967360, 0.85));
+    const sun = new T.DirectionalLight(16764824, 0.95);
+    sun.position.set(-30, 45, 22);
+    scene.add(sun);
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const lam = {}, LAM = (c) => lam[c] || (lam[c] = new T.MeshLambertMaterial({ color: c }));
+    const BOX = new T.BoxGeometry(1, 1, 1);
+    const block = (w, h, d, c, x, y, z, parent) => {
+      const m = new T.Mesh(BOX, LAM(c));
+      m.scale.set(w, h, d);
+      m.position.set(x, y, z);
+      (parent || scene).add(m);
+      return m;
+    };
+    function noiseTex(base, amt, size, dots) {
+      const c = document.createElement("canvas");
+      c.width = c.height = size;
+      const g = c.getContext("2d");
+      g.fillStyle = base;
+      g.fillRect(0, 0, size, size);
+      for (let i = 0; i < dots; i++) {
+        const v = Math.random() - 0.5, s = Math.random() < 0.15 ? 4 : 2;
+        g.fillStyle = v > 0 ? `rgba(255,236,200,${v * amt})` : `rgba(40,22,10,${-v * amt})`;
+        g.fillRect(Math.random() * size | 0, Math.random() * size | 0, s, s);
+      }
+      const t = new T.CanvasTexture(c);
+      t.wrapS = t.wrapT = T.RepeatWrapping;
+      t.magFilter = T.NearestFilter;
+      return t;
+    }
+    function mergeColored(list) {
+      const pos = [], nor = [], col = [];
+      for (const [g, hex2] of list) {
+        const ng = g.index ? g.toNonIndexed() : g;
+        const p = ng.attributes.position.array, n = ng.attributes.normal.array, c = new T.Color(hex2);
+        for (let i = 0; i < p.length; i++) {
+          pos.push(p[i]);
+          nor.push(n[i]);
+        }
+        for (let i = 0; i < p.length / 3; i++) col.push(c.r, c.g, c.b);
+      }
+      const out = new T.BufferGeometry();
+      out.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+      out.setAttribute("normal", new T.Float32BufferAttribute(nor, 3));
+      out.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+      return out;
+    }
+    const VCMAT = new T.MeshLambertMaterial({ vertexColors: true });
+    {
+      const t = noiseTex("#8f8a52", 0.5, 128, 2600);
+      t.repeat.set(150, 150);
+      const g = new T.Mesh(new T.PlaneGeometry(1300, 1300), new T.MeshLambertMaterial({ map: t, polygonOffset: true, polygonOffsetFactor: 2, polygonOffsetUnits: 2 }));
+      g.rotation.x = -Math.PI / 2;
+      scene.add(g);
+      const pt = [noiseTex("#7f6244", 0.5, 64, 900), noiseTex("#a3a24e", 0.45, 64, 900), noiseTex("#b89466", 0.4, 64, 700)];
+      for (let i = 0; i < 90; i++) {
+        const m = new T.Mesh(new T.PlaneGeometry(rand(10, 30), rand(10, 34)), new T.MeshLambertMaterial({ map: pt[i % 3], transparent: true, opacity: 0.42, depthWrite: false }));
+        m.rotation.x = -Math.PI / 2;
+        m.rotation.z = rand(0, TAU);
+        m.position.set(rand(-260, 260), 0.02 + i * 4e-4, rand(-260, 260));
+        scene.add(m);
+      }
+    }
+    {
+      const L = [];
+      for (let i = 0; i < 46; i++) {
+        const a = i / 46 * TAU + rand(-0.05, 0.05), r = rand(330, 430), h = rand(40, 95), g = new T.ConeGeometry(rand(60, 110), h, 7, 1);
+        g.rotateY(rand(0, 1));
+        g.translate(Math.cos(a) * r, h / 2 - 4, Math.sin(a) * r);
+        L.push([g, [9072469, 8219224, 9861210][i % 3]]);
+      }
+      scene.add(new T.Mesh(mergeColored(L), new T.MeshLambertMaterial({ vertexColors: true, flatShading: true })));
+      const PINE = [{ w: 0.26, h: 2.2, d: 0.26, y: 1.1, c: 4862496 }, { w: 2, h: 0.75, d: 2, y: 2.1, c: 4875064 }, { w: 1.5, h: 0.7, d: 1.5, y: 2.7, ry: 0.78, c: 5468222 }, { w: 1, h: 0.65, d: 1, y: 3.25, c: 4875064 }, { w: 0.5, h: 0.6, d: 0.5, y: 3.8, ry: 0.78, c: 5929540 }];
+      const TL = [];
+      for (let i = 0; i < 150; i++) {
+        let x, z;
+        do {
+          x = rand(-300, 300);
+          z = rand(-300, 300);
+        } while (Math.abs(x) < CS * 2.9 && Math.abs(z) < RS * 4.4);
+        const s = rand(2.2, 3.8);
+        for (const p of PINE) {
+          const g = new T.BoxGeometry(p.w * s, p.h * s, p.d * s);
+          if (p.ry) g.rotateY(p.ry);
+          g.translate(x, p.y * s, z);
+          TL.push([g, p.c]);
+        }
+      }
+      scene.add(new T.Mesh(mergeColored(TL), VCMAT));
+    }
+    function bannerTex(ch, bg, fg) {
+      const c = document.createElement("canvas");
+      c.width = c.height = 128;
+      const g = c.getContext("2d");
+      g.fillStyle = bg;
+      g.fillRect(0, 0, 128, 128);
+      g.strokeStyle = fg;
+      g.lineWidth = 8;
+      g.strokeRect(8, 8, 112, 112);
+      g.fillStyle = fg;
+      g.font = '900 84px "Noto Serif TC","Noto Sans TC",serif';
+      g.textAlign = "center";
+      g.textBaseline = "middle";
+      g.fillText(ch, 64, 70);
+      return new T.CanvasTexture(c);
+    }
+    const kuai = [];
+    // 主將：沿用《陣法立體版》《孫子論將五德》的主將造型（兜鍪雙翎、獸面肩吞、札甲護心鏡、紅披風、偃月刀紅纓）
+    const HS = 1.28, HDISC = new T.CylinderGeometry(0.15, 0.15, 0.04, 18);
+    HDISC.rotateX(Math.PI / 2);
+    function commander(side, parent) {
+      const M = (c) => LAM(c);
+      const root = new T.Group(), body = new T.Group();
+      body.rotation.order = "YXZ";
+      root.add(body);
+      body.scale.setScalar(HS);
+      const B = (w, h, d, c, x, y, z, p, rx, ry, rz) => {
+        const m = new T.Mesh(BOX, M(c));
+        m.scale.set(w, h, d);
+        m.position.set(x, y, z);
+        if (rx || ry || rz) {
+          m.rotation.order = "YXZ";
+          m.rotation.set(rx || 0, ry || 0, rz || 0);
+        }
+        p.add(m);
+        return m;
+      };
+      const leg = (x) => {
+        const g = new T.Group();
+        g.position.set(x, 0.68, 0);
+        body.add(g);
+        B(0.27, 0.4, 0.3, 0x3a2a20, 0, -0.2, 0, g);
+        B(0.26, 0.34, 0.3, 0xd6a94e, 0, -0.5, 0, g);
+        B(0.3, 0.05, 0.32, 0xb8281c, 0, -0.32, 0, g);
+        B(0.29, 0.14, 0.38, 0x1d1712, 0, -0.63, 0.03, g);
+        B(0.2, 0.1, 0.12, 0x1d1712, 0, -0.58, 0.25, g);
+        return g;
+      };
+      leg(0.16);
+      leg(-0.16);
+      const upper = new T.Group();
+      upper.rotation.order = "YXZ";
+      upper.position.y = 0.66;
+      body.add(upper);
+      B(0.68, 0.14, 0.46, 0x2a1a10, 0, 0.1, 0, upper);
+      B(0.16, 0.12, 0.05, 0xe8c870, 0, 0.1, 0.24, upper);
+      for (let i = 0; i < 9; i++) {
+        const a = i / 9 * TAU, g = new T.Group();
+        g.position.set(Math.sin(a) * 0.3, 0.03, Math.cos(a) * 0.22);
+        g.rotation.order = "YXZ";
+        g.rotation.set(-0.22, a, 0);
+        upper.add(g);
+        B(0.2, 0.5, 0.05, i % 2 ? 0x7d5a30 : 0xb8281c, 0, -0.25, 0, g);
+        B(0.22, 0.05, 0.06, 0xd6a94e, 0, -0.5, 0, g);
+      }
+      B(0.62, 0.64, 0.4, 0x8a6a3a, 0, 0.46, 0, upper);
+      for (const y of [0.28, 0.42, 0.56]) B(0.64, 0.04, 0.42, 0xd6a94e, 0, y, 0, upper);
+      B(0.66, 0.14, 0.44, 0xd6a94e, 0, 0.18, 0, upper);
+      const mirror = new T.Mesh(HDISC, M(0xf0d890));
+      mirror.position.set(0, 0.5, 0.21);
+      upper.add(mirror);
+      B(0.08, 0.08, 0.03, 0xb8281c, -0.2, 0.64, 0.21, upper);
+      B(0.08, 0.08, 0.03, 0xb8281c, 0.2, 0.64, 0.21, upper);
+      for (const sd of [-1, 1]) {
+        const g = new T.Group();
+        g.position.set(sd * 0.42, 0.78, 0);
+        upper.add(g);
+        B(0.34, 0.22, 0.44, 0x8a6a3a, 0, 0, 0, g);
+        B(0.36, 0.06, 0.46, 0xd6a94e, 0, -0.12, 0, g);
+        B(0.2, 0.16, 0.1, 0xe8c870, sd * 0.1, 0.04, 0.2, g);
+        B(0.05, 0.04, 0.02, 0x15100c, sd * 0.06, 0.07, 0.26, g);
+        B(0.05, 0.04, 0.02, 0x15100c, sd * 0.14, 0.07, 0.26, g);
+        B(0.03, 0.06, 0.02, 0xfff3d8, sd * 0.06, -0.03, 0.26, g);
+        B(0.03, 0.06, 0.02, 0xfff3d8, sd * 0.14, -0.03, 0.26, g);
+      }
+      B(0.42, 0.42, 0.42, 0xe6b88c, 0, 1.04, 0, upper);
+      B(0.07, 0.06, 0.02, 0x15100c, -0.1, 1.09, 0.215, upper);
+      B(0.07, 0.06, 0.02, 0x15100c, 0.1, 1.09, 0.215, upper);
+      B(0.13, 0.03, 0.02, 0x1a120c, -0.1, 1.15, 0.215, upper, 0, 0, 0.3);
+      B(0.13, 0.03, 0.02, 0x1a120c, 0.1, 1.15, 0.215, upper, 0, 0, -0.3);
+      B(0.34, 0.22, 0.08, 0x1a120c, 0, 0.9, 0.21, upper);
+      B(0.1, 0.3, 0.06, 0x1a120c, 0, 0.76, 0.2, upper);
+      B(0.5, 0.24, 0.5, 0x4a3a2a, 0, 1.3, 0, upper);
+      B(0.56, 0.06, 0.56, 0xd6a94e, 0, 1.2, 0, upper);
+      B(0.5, 0.2, 0.1, 0xb8281c, 0, 1.12, -0.26, upper);
+      B(0.44, 0.1, 0.44, 0xd6a94e, 0, 1.44, 0, upper);
+      B(0.1, 0.26, 0.1, 0xd6a94e, 0, 1.6, 0, upper);
+      B(0.2, 0.18, 0.2, 0xd23a2b, 0, 1.78, 0, upper);
+      for (const sd of [-1, 1]) B(0.1, 0.12, 0.1, 0xd6a94e, sd * 0.22, 1.46, -0.04, upper);
+      const cape = new T.Group();
+      cape.position.set(0, 0.84, -0.24);
+      cape.rotation.x = 0.18;
+      upper.add(cape);
+      B(0.72, 1.32, 0.06, 0xc8372b, 0, -0.66, 0, cape);
+      B(0.74, 0.08, 0.07, 0xd6a94e, 0, -1.3, 0, cape);
+      const arm = (x) => {
+        const g = new T.Group();
+        g.position.set(x, 0.74, 0);
+        upper.add(g);
+        B(0.2, 0.2, 0.62, 0x7d5a30, 0, 0, 0.31, g);
+        B(0.22, 0.22, 0.2, 0xd6a94e, 0, 0, 0.52, g);
+        B(0.16, 0.16, 0.14, 0xe6b88c, 0, 0, 0.68, g);
+        return g;
+      };
+      const armL = arm(0.46), armR = arm(-0.46);
+      const grip = new T.Group();
+      grip.rotation.order = "YXZ";
+      upper.add(grip);
+      B(0.075, 0.075, 3.3, 0x5a2414, 0, 0, 0.6, grip);
+      B(0.1, 0.1, 0.18, 0xd6a94e, 0, 0, -1, grip);
+      B(0.12, 0.12, 0.22, 0xe8c870, 0, 0, 2.2, grip);
+      const blade = new T.Mesh(new T.ConeGeometry(0.14, 1.1, 4), M(0xe2e8ea));
+      blade.rotation.x = Math.PI / 2;
+      blade.scale.x = 0.42;
+      blade.position.set(0, 0, 2.86);
+      grip.add(blade);
+      B(0.05, 0.22, 0.14, 0xe2e8ea, 0, 0, 2.36, grip);
+      const chain = (n, len, w0, x, y, z, rx, ry, rz) => {
+        const g0 = new T.Group();
+        g0.position.set(x, y, z);
+        g0.rotation.order = "YXZ";
+        g0.rotation.set(rx, ry, rz);
+        upper.add(g0);
+        const segs = [];
+        let cur = g0;
+        for (let i = 0; i < n; i++) {
+          const seg = new T.Group();
+          seg.position.y = i ? len : 0;
+          const w = w0 * (1 - i / n * 0.55), m = new T.Mesh(BOX, M(i % 2 ? 0x8e1a10 : 0xc8281c));
+          m.scale.set(w, len + 0.01, w * 0.5);
+          m.position.y = len / 2;
+          seg.add(m);
+          cur.add(seg);
+          segs.push(seg);
+          cur = seg;
+        }
+        const last = segs[segs.length - 1], e = new T.Mesh(BOX, M(0xe8c870));
+        e.scale.set(0.05, 0.14, 0.03);
+        e.position.y = 0.3;
+        last.add(e);
+        return segs;
+      };
+      const feathers = [chain(10, 0.26, 0.07, -0.22, 1.52, -0.04, -0.3, 0, 0.3), chain(10, 0.26, 0.07, 0.22, 1.52, -0.04, -0.3, 0, -0.3)];
+      const tassel = [];
+      for (const a of [-0.75, -0.35, 0, 0.35, 0.75]) {
+        const g0 = new T.Group();
+        g0.position.set(0, -0.1, 2.22);
+        g0.userData.spread = a;
+        grip.add(g0);
+        const segs = [];
+        let cur = g0;
+        for (let i = 0; i < 4; i++) {
+          const seg = new T.Group();
+          seg.position.y = i ? 0.17 : 0;
+          const m = new T.Mesh(BOX, M(i ? 0xc8281c : 0xa8221a));
+          m.scale.set(0.085 - i * 0.012, 0.18, 0.07 - i * 0.01);
+          m.position.y = 0.085;
+          seg.add(m);
+          cur.add(seg);
+          segs.push(seg);
+          cur = seg;
+        }
+        tassel.push({ root: g0, segs });
+      }
+      B(0.2, 0.1, 0.2, 0xd6a94e, 0, -0.06, 2.22, grip);
+      root.position.set(0, 2.62, 1.6);
+      parent.add(root);
+      return { root, upper, armL, armR, grip, cape, feathers, tassel };
+    }
+    // 主將姿勢：平時刀斜持在身側；演出時舉刀指揮（取自原作的待機與「聚氣」兩個姿勢）
+    const HP0 = { ux: 0.06, uy: 0.15, gx: -0.34, gy: 0.32, gz: 0.34, wx: -1.15, wy: -0.2, wz: 0 };
+    const HP1 = { ux: -0.12, uy: 0, gx: 0, gy: 1.08, gz: 0.16, wx: -1.57, wy: 0, wz: 0 };
+    const hV = new T.Vector3(), hQ = new T.Quaternion(), hUp = new T.Vector3(0, 1, 0), hDown = new T.Vector3();
+    function poseCommander(H, k, t) {
+      const p = {};
+      for (const key in HP0) p[key] = HP0[key] + (HP1[key] - HP0[key]) * k;
+      const br = Math.sin(t * 1.8);
+      H.upper.rotation.set(p.ux + br * 0.02, p.uy, 0);
+      H.grip.position.set(p.gx, p.gy + br * 0.015, p.gz);
+      H.grip.rotation.set(p.wx, p.wy, p.wz);
+      H.cape.rotation.x = 0.18 + Math.sin(t * 3.1) * 0.05 + k * 0.12;
+      H.feathers.forEach((segs, fi) => {
+        const sd = fi ? -1 : 1, sw = Math.sin(t * 2.2), sw2 = Math.sin(t * 3.1 + 1);
+        segs.forEach((s, i) => {
+          const q = (i + 1) / segs.length;
+          s.rotation.x = -0.03 * (1 + q) - sw * 0.018 * q;
+          s.rotation.z = sd * 0.022 * q + sw2 * 0.012 * q;
+        });
+      });
+      H.root.updateMatrixWorld(true);
+      H.grip.getWorldPosition(hV);
+      H.armR.lookAt(hV);
+      H.grip.localToWorld(hV.set(0, 0, -0.58));
+      H.armL.lookAt(hV);
+      H.grip.getWorldQuaternion(hQ).invert();
+      hDown.set(0, -1, 0).applyQuaternion(hQ);
+      H.tassel.forEach((ts, ti) => {
+        ts.root.quaternion.setFromUnitVectors(hUp, hDown);
+        ts.root.rotateZ(ts.root.userData.spread * 0.45);
+        ts.root.rotateX(0.12);
+        ts.segs.forEach((s, i) => {
+          const q = (i + 1) / ts.segs.length;
+          s.rotation.x = 0.06 * q + Math.sin(t * 3.1 + i + ti * 1.1) * 0.05 * q;
+          s.rotation.z = Math.sin(t * 2.6 + ti * 1.4 + i) * 0.04 * q;
+        });
+      });
+    }
+    const leaders = [];
+    for (const [side, z, dir] of [["B", wz(0) + 17, 1], ["R", wz(6) - 17, -1]]) {
+      const g = new T.Group();
+      g.position.set(0, 0, z);
+      g.rotation.y = dir > 0 ? Math.PI : 0;
+      g.scale.setScalar(1.5);
+      scene.add(g);
+      block(7.2, 2.4, 6, 6965808, 0, 1.2, 0, g);
+      block(7.6, 0.22, 6.4, 9071172, 0, 2.5, 0, g);
+      for (const sx of [-3.7, 3.7]) block(0.12, 1, 6.4, 4861984, sx, 3.1, 0, g);
+      block(7.6, 0.12, 0.12, 4861984, 0, 3.55, -3.2, g);
+      for (let i = 0; i < 5; i++) block(2.2, 0.24, 0.6, 8018488, 0, 0.12 + i * 0.48, -3.3 - (4 - i) * 0.55, g);
+      block(0.18, 9, 0.18, 3810840, 3.2, 7.1, 2.3, g);
+      const cloth = new T.Mesh(new T.PlaneGeometry(2.6, 2.9), new T.MeshLambertMaterial({ map: bannerTex("將", side === "B" ? "#1d3560" : "#8e1a10", "#e8c870"), side: T.DoubleSide }));
+      cloth.position.set(0, 0, 0);
+      const pivot = new T.Group();
+      pivot.position.set(3.2, 10, 2.3);
+      cloth.position.x = -1.5;
+      pivot.add(cloth);
+      g.add(pivot);
+      kuai.push({ pivot, base: g.rotation.y });
+      leaders.push(commander(side, g));
+      const drum = new T.Mesh(new T.CylinderGeometry(0.9, 0.9, 1.1, 14), LAM(9316890));
+      drum.rotation.x = Math.PI / 2;
+      drum.position.set(-2.2, 3.5, 0);
+      g.add(drum);
+      const skin = new T.Mesh(new T.CylinderGeometry(0.82, 0.82, 1.14, 14), LAM(15128240));
+      skin.rotation.x = Math.PI / 2;
+      skin.position.copy(drum.position);
+      g.add(skin);
+    }
+    const geoLeg = new T.BoxGeometry(0.22, 0.74, 0.26);
+    geoLeg.translate(0, -0.37, 0);
+    const geoArm = new T.BoxGeometry(0.17, 0.54, 0.19);
+    geoArm.translate(0, -0.27, 0);
+    const geoHelm = mergeColored([[new T.BoxGeometry(0.42, 0.32, 0.42), 0], [new T.BoxGeometry(0.4, 0.2, 0.1).translate(0, -0.22, -0.19), 0], [new T.BoxGeometry(0.08, 0.22, 0.3).translate(-0.21, -0.2, -0.02), 0], [new T.BoxGeometry(0.08, 0.22, 0.3).translate(0.21, -0.2, -0.02), 0]]);
+    const geoSpear = mergeColored([[new T.BoxGeometry(0.06, 2.2, 0.06).translate(0, 0.5, 0), 4861984], [new T.BoxGeometry(0.1, 0.32, 0.05).translate(0, 1.72, 0), 14672870]]);
+    const geoShadow = new T.CircleGeometry(0.5, 12);
+    geoShadow.rotateX(-Math.PI / 2);
+    const geoShield = mergeColored([[new T.BoxGeometry(0.95, 1.35, 0.06), 8007202], [new T.BoxGeometry(0.95, 0.07, 0.09).translate(0, 0.64, 0.01), 13608524], [new T.BoxGeometry(0.95, 0.07, 0.09).translate(0, -0.64, 0.01), 13608524], [new T.BoxGeometry(0.07, 1.35, 0.09).translate(-0.44, 0, 0.01), 13608524], [new T.BoxGeometry(0.07, 1.35, 0.09).translate(0.44, 0, 0.01), 13608524], [new T.BoxGeometry(0.95, 0.05, 0.08).translate(0, 0, 0.01), 13608524], [new T.BoxGeometry(0.05, 1.35, 0.08).translate(0, 0, 0.01), 13608524], [new T.CylinderGeometry(0.2, 0.17, 0.1, 14).rotateX(Math.PI / 2).translate(0, 0, 0.07), 14267996], [new T.CylinderGeometry(0.09, 0.07, 0.08, 10).rotateX(Math.PI / 2).translate(0, 0, 0.14), 3810326], [new T.BoxGeometry(0.07, 0.07, 0.05).translate(-0.3, 0.42, 0.05), 15255664], [new T.BoxGeometry(0.07, 0.07, 0.05).translate(0.3, 0.42, 0.05), 15255664], [new T.BoxGeometry(0.07, 0.07, 0.05).translate(-0.3, -0.42, 0.05), 15255664], [new T.BoxGeometry(0.07, 0.07, 0.05).translate(0.3, -0.42, 0.05), 15255664]]);
+    const instMat = new T.MeshLambertMaterial({ color: 16777215 }), shadowMat = new T.MeshBasicMaterial({ color: 2758152, transparent: true, opacity: 0.3, depthWrite: false });
+    const IM = {}, per = {};
+    const inst = (name, geo, mat, k) => {
+      const m = new T.InstancedMesh(geo, mat, NMAX * k);
+      m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+      m.frustumCulled = false;
+      if (mat === instMat) m.setColorAt(0, new T.Color(1, 1, 1));
+      m.count = 0;
+      scene.add(m);
+      IM[name] = m;
+      per[name] = k;
+    };
+    inst("legs", geoLeg, instMat, 2);
+    inst("arms", geoArm, instMat, 2);
+    inst("torso", new T.BoxGeometry(0.56, 0.62, 0.34), instMat, 1);
+    inst("head", new T.BoxGeometry(0.38, 0.38, 0.38), instMat, 1);
+    inst("helm", geoHelm, instMat, 1);
+    inst("brim", new T.BoxGeometry(0.5, 0.06, 0.5), instMat, 1);
+    inst("crest", new T.BoxGeometry(0.12, 0.4, 0.12), instMat, 1);
+    inst("pauld", new T.BoxGeometry(0.22, 0.14, 0.38), instMat, 2);
+    inst("chest", new T.BoxGeometry(0.6, 0.42, 0.4), instMat, 1);
+    inst("belt", new T.BoxGeometry(0.6, 0.1, 0.38), instMat, 1);
+    inst("spear", geoSpear, new T.MeshLambertMaterial({ vertexColors: true }), 1);
+    inst("shield", geoShield, new T.MeshLambertMaterial({ vertexColors: true }), 1);
+    inst("shadow", geoShadow, shadowMat, 1);
+    const mU = new T.Matrix4(), mL = new T.Matrix4(), mS = new T.Matrix4(), mT = new T.Matrix4(), eU = new T.Euler(), qU = new T.Quaternion(), vU = new T.Vector3(), sU = new T.Vector3(), cc = new T.Color();
+    const setPart = (im, idx, px, py, pz, ang) => {
+      mL.makeRotationX(ang);
+      mL.setPosition(px, py, pz);
+      mS.multiplyMatrices(mU, mL);
+      im.setMatrixAt(idx, mS);
+    };
+    let nFig = 0, clock = 0;
+    function paint(i, side, j) {
+      const C = TEAMC[side], set = (im, k, hex2, jj) => {
+        cc.setHex(hex2);
+        cc.offsetHSL(0, 0, jj);
+        im.setColorAt(k, cc);
+      };
+      set(IM.legs, i * 2, C.legs, j);
+      set(IM.legs, i * 2 + 1, C.legs, j);
+      set(IM.arms, i * 2, C.arms, j);
+      set(IM.arms, i * 2 + 1, C.arms, j);
+      set(IM.torso, i, C.torso, j);
+      set(IM.head, i, 14659716, j * 0.8);
+      set(IM.helm, i, C.helm, j);
+      set(IM.brim, i, C.brim, j);
+      set(IM.crest, i, C.crest, j);
+      set(IM.pauld, i * 2, C.pauld, j);
+      set(IM.pauld, i * 2 + 1, C.pauld, j);
+      set(IM.chest, i, C.chest, j);
+      set(IM.belt, i, C.belt, j);
+    }
+    function writeFig(i, x, y, z, yaw, s, f) {
+      const tilt = f.fall > 0 ? -Math.min(1.45, f.fall * 3.2) : 0, sink = f.fall > 1.3 ? (f.fall - 1.3) * 1.6 : 0;
+      eU.set(tilt, yaw, 0);
+      qU.setFromEuler(eU);
+      vU.set(x, y - sink, z);
+      sU.setScalar(s);
+      mU.compose(vU, qU, sU);
+      let la = 0, ra = 0, aL = 0, aR = 0;
+      if (f.fall > 0) {
+        la = 0.25;
+        ra = -0.25;
+        aL = -2.7;
+        aR = -2.4;
+      } else {
+        if (f.moving) {
+          const w = Math.sin(clock * 9 + f.ph);
+          la = w * 0.7;
+          ra = -w * 0.7;
+          aL = -w * 0.5;
+          aR = w * 0.3;
+        }
+        if (f.atk) {
+          const p = (clock * 1.5 + f.ph) % 1;
+          aR = p < 0.62 ? lerp2(0, 1, p / 0.62) : lerp2(1, -1.5, Math.min(1, (p - 0.62) / 0.14));
+        }
+      }
+      setPart(IM.legs, i * 2, -0.13, 0.74, 0, la);
+      setPart(IM.legs, i * 2 + 1, 0.13, 0.74, 0, ra);
+      setPart(IM.torso, i, 0, 1.05, 0, 0);
+      setPart(IM.head, i, 0, 1.55, 0, 0);
+      setPart(IM.helm, i, 0, 1.82, 0, 0);
+      setPart(IM.brim, i, 0, 1.69, 0, 0);
+      setPart(IM.crest, i, 0, 2.16, 0, 0);
+      setPart(IM.pauld, i * 2, -0.37, 1.38, 0, 0);
+      setPart(IM.pauld, i * 2 + 1, 0.37, 1.38, 0, 0);
+      setPart(IM.chest, i, 0, 1.14, 0, 0);
+      setPart(IM.belt, i, 0, 0.78, 0, 0);
+      setPart(IM.arms, i * 2, -0.37, 1.32, 0, aL);
+      setPart(IM.arms, i * 2 + 1, 0.37, 1.32, 0, aR);
+      if (f.shield && !(f.fall > 0)) {
+        mL.makeScale(1, 1, 1.6);
+        mT.makeRotationX(-0.45);
+        mT.multiply(mL);
+        mT.setPosition(-0.3, 1.12, 0.5);
+        mS.multiplyMatrices(mU, mT);
+        IM.shield.setMatrixAt(i, mS);
+      } else {
+        mS.makeScale(0, 0, 0);
+        IM.shield.setMatrixAt(i, mS);
+      }
+      if (f.noSpear) {
+        mS.makeScale(0, 0, 0);
+        IM.spear.setMatrixAt(i, mS);
+      } else if (!f.moving && !f.atk && !(f.fall > 0)) {
+        mL.makeRotationX(0);
+        mL.setPosition(0.44, 0.74, 0.1);
+        mS.multiplyMatrices(mU, mL);
+        IM.spear.setMatrixAt(i, mS);
+      } else {
+        mL.makeRotationX(aR);
+        mL.setPosition(0.37, 1.32, 0);
+        mT.makeRotationX(1.35 - aR * 0.85);
+        mT.setPosition(0, -0.48, 0.05);
+        mL.multiply(mT);
+        mS.multiplyMatrices(mU, mL);
+        IM.spear.setMatrixAt(i, mS);
+      }
+      if (f.fall > 1.3 || f.onCar) mS.makeScale(0, 0, 0);
+      else {
+        mS.makeScale(s, 1, s);
+        mS.setPosition(x, y + 0.05, z);
+      }
+      IM.shadow.setMatrixAt(i, mS);
+    }
+    const GC = {}, bx = (w, h, d, px, py, pz, rx, ry, rz) => {
+      const g = new T.BoxGeometry(w, h, d);
+      if (rx) g.rotateX(rx);
+      if (ry) g.rotateY(ry);
+      if (rz) g.rotateZ(rz);
+      g.translate(px, py, pz);
+      return g;
+    };
+    const carGeo = (body) => GC["c" + body] || (GC["c" + body] = mergeColored([[bx(1.7, 0.12, 1.25, 0, 0.95, 0), 5913122], [bx(1.7, 0.55, 0.08, 0, 1.28, 0.6), body], [bx(0.08, 0.55, 1.25, -0.85, 1.28, 0), body], [bx(0.08, 0.55, 1.25, 0.85, 1.28, 0), body], [bx(1.7, 0.07, 0.1, 0, 1.57, 0.6), 14068046], [bx(2.6, 0.12, 0.12, 0, 0.85, 0), 3810840], [bx(0.12, 0.12, 3.4, 0, 0.95, 2.2), 4861984], [bx(2.2, 0.1, 0.12, 0, 1.35, 3.7), 4861984], [bx(0.7, 0.08, 0.14, -0.45, 1.62, 3.75), 12068892], [bx(0.7, 0.08, 0.14, 0.45, 1.62, 3.75), 12068892]]));
+    const wheelGeo = (sx) => {
+      const k = "w" + sx;
+      if (GC[k]) return GC[k];
+      const L = [[new T.CylinderGeometry(0.85, 0.85, 0.12, 18).rotateZ(Math.PI / 2), 4861984], [new T.TorusGeometry(0.78, 0.06, 6, 20).rotateY(Math.PI / 2).translate(sx * 0.04, 0, 0), 2759184]];
+      for (let i = 0; i < 6; i++) L.push([bx(0.06, 1.5, 0.05, sx * 0.05, 0, 0, i / 6 * Math.PI), 6965808]);
+      return GC[k] = mergeColored(L);
+    };
+    const horseGeo = (c) => GC["h" + c] || (GC["h" + c] = mergeColored([[bx(0.62, 0.7, 1.7, 0, 1.25, 0), c], [bx(0.34, 0.8, 0.38, 0, 1.8, 0.85, 0.5), c], [bx(0.3, 0.32, 0.62, 0, 2.15, 1.2), c], [bx(0.12, 0.4, 0.3, 0, 2, 0.7), 2759956], [bx(0.12, 0.7, 0.12, 0, 1.2, -0.9, -0.5), 2759956]]));
+    const legGeo = (c) => GC["l" + c] || (GC["l" + c] = mergeColored([[bx(0.16, 0.95, 0.18, 0, -0.47, 0), c], [bx(0.18, 0.12, 0.2, 0, -0.92, 0), 1709072]]));
+    function makeChariot(side) {
+      const g = new T.Group();
+      g.scale.setScalar(CSCALE);
+      scene.add(g);
+      g.add(new T.Mesh(carGeo(TEAMC[side].car), VCMAT));
+      const wheels = [];
+      for (const sx of [-1.2, 1.2]) {
+        const w = new T.Mesh(wheelGeo(sx), VCMAT);
+        w.position.set(sx, 0.85, 0);
+        g.add(w);
+        wheels.push(w);
+      }
+      const legs = [];
+      for (const hx of [-0.45, 0.45]) {
+        const h = new T.Group();
+        h.position.set(hx, 0, 4);
+        h.add(new T.Mesh(horseGeo(6965808), VCMAT));
+        [[0.2, 0.7], [-0.2, 0.7], [0.2, -0.7], [-0.2, -0.7]].forEach(([x, z]) => {
+          const p = new T.Group();
+          p.position.set(x, 0.95, z);
+          p.add(new T.Mesh(legGeo(6965808), VCMAT));
+          h.add(p);
+          legs.push(p);
+        });
+        g.add(h);
+      }
+      const sh = new T.Mesh(geoShadow, shadowMat);
+      sh.scale.set(3.2, 1, 6.5);
+      sh.position.set(0, 0.04, 2);
+      g.add(sh);
+      return { g, wheels, legs };
+    }
+    const G = {};
+    const flagTex = {}, padMat = { B: new T.MeshBasicMaterial({ color: 2381478, transparent: true, opacity: 0.2, depthWrite: false }), R: new T.MeshBasicMaterial({ color: 12071463, transparent: true, opacity: 0.2, depthWrite: false }) };
+    function makeFlag(side, nm) {
+      const k = side + nm, tx = flagTex[k] || (flagTex[k] = bannerTex({ L: "左", M: "中", R: "右" }[nm], TEAMC[side].flag, "#f6e6b0"));
+      const g = new T.Group();
+      block(0.28, 13, 0.28, 3810840, 0, 6.5, 0, g);
+      const c = new T.Mesh(new T.PlaneGeometry(4.6, 4.6), new T.MeshLambertMaterial({ map: tx, side: T.DoubleSide }));
+      c.position.set(2.5, 10.4, 0);
+      g.add(c);
+      g.cloth = c;
+      const pad = new T.Mesh(new T.CircleGeometry(1, 28), padMat[side]);
+      pad.rotation.x = -Math.PI / 2;
+      pad.position.y = 0.06;
+      g.pad = pad;
+      scene.add(pad);
+      scene.add(g);
+      return g;
+    }
+    function buildGroup(u) {
+      const old = G[u.id];
+      if (old) {
+        for (const c of old.cars) scene.remove(c.g);
+        scene.remove(old.flag);
+        scene.remove(old.flag.pad);
+      }
+      const es = u.str ?? (u.seen ? u.seen.str : null), ef = u.form ?? (u.seen ? u.seen.form : null);
+      const g = { id: u.id, side: u.side, type: u.type, form: ef, str: es, x: wx(u.x), z: wz(u.y), yaw: yawOf(u.face), figs: [], cars: [], moving: false, atk: false, alpha: 1 };
+      if (u.type === "car") {
+        const n = Math.max(1, Math.round((es ?? 3) * 2)), L = carLayout(n);
+        for (let k = 0; k < n; k++) {
+          const c = makeChariot(u.side);
+          c.lx = L[k][0];
+          c.lz = L[k][1];
+          c.fall = 0;
+          g.cars.push(c);
+          for (const [ox, oz] of [[-0.5, -0.2], [0, 0.15], [0.5, -0.2]]) g.figs.push({ car: c, ox: ox * CSCALE, oz: oz * CSCALE, ph: rand(0, 6), fall: 0, onCar: true, noSpear: ox !== 0.5, shield: false, j: rand(-0.04, 0.04) });
+        }
+      } else {
+        const known = u.type === "inf" && es != null && !!ef, n = known ? Math.max(1, Math.round(es * 15)) : 36, L = layout(known ? ef : "?", n);
+        for (let k = 0; k < n; k++) g.figs.push({ lx: L[k][0], lz: L[k][1], ry: L[k][2], ph: rand(0, 6), fall: 0, shield: known, j: rand(-0.04, 0.04) });
+        g.unknown = !known;
+      }
+      const ext = g.cars.length ? [10, 12] : [Math.max(...g.figs.map((f) => Math.abs(f.lx))) + 2.2, Math.max(...g.figs.map((f) => Math.abs(f.lz))) + 2.2];
+      g.flag = makeFlag(u.side, u.nm);
+      g.ext = ext;
+      g.flag.pad.scale.set(ext[0], ext[1], 1);
+      G[u.id] = g;
+      return g;
+    }
+    const sig = (u) => [u.type, u.form ?? (u.seen ? u.seen.form : null), u.str ?? (u.seen ? u.seen.str : null)].join("|");
+    function syncUnits(units) {
+      const seen = {};
+      for (const u of units) {
+        seen[u.id] = 1;
+        let g = G[u.id];
+        if (!g || g.sig !== sig(u)) {
+          const es = u.str ?? (u.seen ? u.seen.str : null), ef = u.form ?? (u.seen ? u.seen.form : null);
+          const keep = g && g.type === u.type && g.form === ef && es != null && g.str != null && es < g.str;
+          if (keep) shrink(g, es, true);
+          else g = buildGroup(u);
+          g.sig = sig(u);
+          g.str = es;
+        }
+        g.x = wx(u.x);
+        g.z = wz(u.y);
+        g.yaw = yawOf(u.face);
+        g.moving = false;
+        g.atk = false;
+        g.back = false;
+        g.dis = !!u.dis;
+        g.u = u;
+        g.gone = false;
+      }
+      for (const id of Object.keys(G)) if (!seen[id]) removeGroup(id);
+      repaint();
+    }
+    function removeGroup(id) {
+      const g = G[id];
+      if (!g) return;
+      for (const c of g.cars) scene.remove(c.g);
+      scene.remove(g.flag);
+      scene.remove(g.flag.pad);
+      delete G[id];
+    }
+    function shrink(g, str, instant) {
+      if (g.type === "car") {
+        const n = Math.max(0, Math.round(str * 2));
+        const live = g.cars.filter((c) => !c.fall);
+        for (const c of live.slice(n)) {
+          c.fall = instant ? 9 : 0.01;
+          for (const f of g.figs) if (f.car === c) f.fall = instant ? 9 : 0.01;
+        }
+      } else {
+        const n = Math.max(0, Math.round(str * 15)), live = g.figs.filter((f) => !f.fall);
+        const order = live.map((f, i) => [f, i * 7919 % live.length]).sort((a, b) => a[1] - b[1]).map((z) => z[0]);
+        for (const f of order.slice(n)) f.fall = instant ? 9 : 0.01 + Math.random() * 1e-4;
+      }
+      if (instant) {
+        g.figs = g.figs.filter((f) => !f.fall);
+        for (const c of g.cars.filter((c2) => c2.fall)) scene.remove(c.g);
+        g.cars = g.cars.filter((c) => !c.fall);
+      }
+    }
+    function repaint() {
+      let i = 0;
+      for (const g of Object.values(G)) for (const f of g.figs) {
+        f.i = i;
+        paint(i, g.side, f.j);
+        i++;
+      }
+      nFig = i;
+      for (const k in IM) {
+        IM[k].count = nFig * per[k];
+        if (IM[k].instanceColor) IM[k].instanceColor.needsUpdate = true;
+      }
+    }
+    const deco = new T.Group();
+    scene.add(deco);
+    function chaikin(Q, k) {
+      for (let n = 0; n < k && Q.length > 2; n++) {
+        const R = [Q[0]];
+        for (let i = 0; i < Q.length - 1; i++) {
+          const a = Q[i], c = Q[i + 1];
+          R.push([a[0] * 0.75 + c[0] * 0.25, a[1] * 0.75 + c[1] * 0.25], [a[0] * 0.25 + c[0] * 0.75, a[1] * 0.25 + c[1] * 0.75]);
+        }
+        R.push(Q[Q.length - 1]);
+        Q = R;
+      }
+      return Q;
+    }
+    function routeMesh(P2, col, w = 2.2, op = 0.85) {
+      const L = [];
+      if (hills.length) {
+        // 有高地時把路線切細，箭頭才會貼著坡面
+        const Q = [P2[0]];
+        for (let i = 1; i < P2.length; i++) {
+          const a = P2[i - 1], c = P2[i], n = Math.max(1, Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 2));
+          for (let k = 1; k <= n; k++) Q.push([a[0] + (c[0] - a[0]) * k / n, a[1] + (c[1] - a[1]) * k / n]);
+        }
+        P2 = Q;
+      }
+      for (let i = 1; i < P2.length; i++) {
+        const a = P2[i - 1], c = P2[i], dx = c[0] - a[0], dz = c[1] - a[1], len = Math.hypot(dx, dz);
+        if (len < 0.3) continue;
+        const g = new T.PlaneGeometry(w, len + 0.1);
+        g.rotateX(-Math.PI / 2);
+        g.rotateY(Math.atan2(dx, dz));
+        g.translate((a[0] + c[0]) / 2, 0.2 + Math.max(heightAt(a[0], a[1]), heightAt(c[0], c[1])), (a[1] + c[1]) / 2);
+        L.push([g, col]);
+      }
+      const e = P2[P2.length - 1], p = P2[Math.max(0, P2.length - 2)], yw = Math.atan2(e[0] - p[0], e[1] - p[1]);
+      const t = new T.ConeGeometry(w * 1.5, w * 2.8, 3);
+      t.rotateX(Math.PI / 2);
+      t.scale(1, 0.08, 1);
+      t.rotateY(yw);
+      t.translate(e[0], 0.22 + heightAt(e[0], e[1]), e[1]);
+      L.push([t, col]);
+      const m = new T.Mesh(mergeColored(L), new T.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: op, depthWrite: false }));
+      deco.add(m);
+      return m;
+    }
+    // ===== 地形與點位（照地圖資料畫；換地圖時整組重畫） =====
+    const terrG = new T.Group();
+    scene.add(terrG);
+    let hills = [], terrSig = null, terrLabels = [];
+    const HILL_H = 2.8;
+    // 地面高度：高地是一個平頂的小丘，部隊、旗、箭頭、圓圈都照這個高度擺
+    function heightAt(x, z) {
+      let h = 0;
+      for (const c of hills) {
+        const r = Math.hypot((x - c[0]) / (CS / 2), (z - c[1]) / (RS / 2));
+        if (r >= 1) continue;
+        const t = r < 0.5 ? 1 : 1 - (r - 0.5) / 0.5, k = t * t * (3 - 2 * t);
+        h = Math.max(h, HILL_H * k);
+      }
+      return h;
+    }
+    const TPINE = [{ w: 0.26, h: 2.2, d: 0.26, y: 1.1, c: 0x4a3220 }, { w: 2, h: 0.75, d: 2, y: 2.1, c: 0x3f6a38 }, { w: 1.5, h: 0.7, d: 1.5, y: 2.7, ry: 0.78, c: 0x4a7a3e }, { w: 1, h: 0.65, d: 1, y: 3.25, c: 0x3f6a38 }, { w: 0.5, h: 0.6, d: 0.5, y: 3.8, ry: 0.78, c: 0x558a44 }];
+    const flatMat = (c, op) => new T.MeshBasicMaterial({ color: c, transparent: true, opacity: op, depthWrite: false });
+    function setTerrain(map) {
+      const cells = map && map.cells || {}, sig = JSON.stringify(cells);
+      if (sig === terrSig) return;
+      terrSig = sig;
+      while (terrG.children.length) {
+        const m = terrG.children.pop();
+        m.geometry.dispose();
+      }
+      hills = [];
+      terrLabels = [];
+      const at = (k) => k.split(",").map(Number);
+      for (const k of Object.keys(cells)) if (cells[k] === "hill") hills.push([wx(at(k)[0]), wz(at(k)[1])]);
+      let sd = 11;
+      const rr = (a, b) => a + (sd = sd * 16807 % 2147483647) / 2147483647 * (b - a);
+      const disc = (x, z, rx, rz, mat, y) => {
+        const m = new T.Mesh(new T.CircleGeometry(1, 22), mat);
+        m.rotation.x = -Math.PI / 2;
+        m.scale.set(rx, rz, 1);
+        m.position.set(x, y, z);
+        terrG.add(m);
+      };
+      for (const k of Object.keys(cells)) {
+        const [cx, cy] = at(k), X = wx(cx), Z = wz(cy), t = cells[k];
+        terrLabels.push({ x: X, z: Z, text: t === "hill" ? "高地" : t === "mud" ? "泥淖" : "樹林・不能進", cls: t });
+        if (t === "hill") {
+          // 橢圓形的小丘：邊緣顏色和地面接近，靠坡面的明暗看出高度
+          const gg = new T.RingGeometry(0.0001, 1, 40, 10);
+          gg.rotateX(-Math.PI / 2);
+          gg.scale(CS / 2, 1, RS / 2);
+          gg.translate(X, 0, Z);
+          const p = gg.attributes.position, col = [], lo = new T.Color(0x8f8a52), hi = new T.Color(0xb09a60), c = new T.Color();
+          for (let i = 0; i < p.count; i++) {
+            const h = heightAt(p.getX(i), p.getZ(i));
+            p.setY(i, h + 0.07);
+            c.copy(lo).lerp(hi, h / HILL_H).multiplyScalar(1 - 0.22 * Math.sin(Math.PI * h / HILL_H));
+            col.push(c.r, c.g, c.b);
+          }
+          gg.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+          gg.computeVertexNormals();
+          terrG.add(new T.Mesh(gg, new T.MeshLambertMaterial({ vertexColors: true, side: T.DoubleSide })));
+          const RL = [];
+          for (let i = 0; i < 7; i++) {
+            const a = rr(0, TAU), r = rr(0.62, 0.9), x = X + Math.cos(a) * r * CS / 2, z = Z + Math.sin(a) * r * RS / 2, w = rr(0.7, 1.5);
+            RL.push([new T.BoxGeometry(w, w * 0.7, w * 0.9).rotateY(rr(0, 3)).translate(x, heightAt(x, z) + w * 0.25, z), i % 2 ? 0x8a8170 : 0x9c9482]);
+          }
+          terrG.add(new T.Mesh(mergeColored(RL), VCMAT));
+        } else if (t === "mud") {
+          disc(X, Z, CS * 0.46, RS * 0.44, flatMat(0x5b4a36, 0.78), 0.062);
+          for (let i = 0; i < 5; i++) disc(X + rr(-8, 8), Z + rr(-7, 7), rr(3, 5.5), rr(2.2, 4), flatMat(0x4a3b2b, 0.8), 0.066);
+          for (let i = 0; i < 4; i++) disc(X + rr(-8, 8), Z + rr(-6.5, 6.5), rr(1.6, 3.2), rr(1.2, 2.2), flatMat(0x8fa6a8, 0.75), 0.07);
+          const RL = [];
+          for (let i = 0; i < 16; i++) {
+            const x = X + rr(-11, 11), z = Z + rr(-9.5, 9.5), h = rr(1.2, 2.4);
+            RL.push([new T.BoxGeometry(0.14, h, 0.14).translate(x, h / 2, z), i % 3 ? 0x6f7a3a : 0x8a8a4a]);
+          }
+          terrG.add(new T.Mesh(mergeColored(RL), VCMAT));
+        } else if (t === "wood") {
+          disc(X, Z, CS * 0.47, RS * 0.46, flatMat(0x3f5c2e, 0.75), 0.062);
+          const TL = [];
+          for (let i = 0; i < 13; i++) {
+            const x = X + rr(-10.5, 10.5), z = Z + rr(-9, 9), sc = rr(1.7, 2.6);
+            for (const q of TPINE) {
+              const g = new T.BoxGeometry(q.w * sc, q.h * sc, q.d * sc);
+              if (q.ry) g.rotateY(q.ry);
+              g.translate(x, q.y * sc, z);
+              TL.push([g, q.c]);
+            }
+          }
+          terrG.add(new T.Mesh(mergeColored(TL), VCMAT));
+        }
+      }
+      // 點位：35 個點一直畫在地上，並用細線連出排與路，方便數格子（樹林不能進，不畫點）
+      const pos = [], quad = (x0, z0, x1, z1, w) => {
+        const dx = x1 - x0, dz = z1 - z0, L = Math.hypot(dx, dz) || 1, nx = -dz / L * w / 2, nz = dx / L * w / 2, y0 = heightAt(x0, z0) + 0.1, y1 = heightAt(x1, z1) + 0.1;
+        pos.push(x0 + nx, y0, z0 + nz, x0 - nx, y0, z0 - nz, x1 + nx, y1, z1 + nz, x1 + nx, y1, z1 + nz, x0 - nx, y0, z0 - nz, x1 - nx, y1, z1 - nz);
+      };
+      const link = (ax, az, bx, bz) => {
+        const n = 14;
+        for (let i = 0; i < n; i++) quad(ax + (bx - ax) * i / n, az + (bz - az) * i / n, ax + (bx - ax) * (i + 1) / n, az + (bz - az) * (i + 1) / n, 0.6);
+      };
+      for (let y = 0; y < 7; y++) for (let x = 0; x < 4; x++) link(wx(x), wz(y), wx(x + 1), wz(y));
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 6; y++) link(wx(x), wz(y), wx(x), wz(y + 1));
+      const lg = new T.BufferGeometry();
+      lg.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+      terrG.add(new T.Mesh(lg, new T.MeshBasicMaterial({ color: 0xfff6dc, transparent: true, opacity: 0.5, depthWrite: false, side: T.DoubleSide })));
+      const dotMat = flatMat(0xfffaf0, 0.8), rimMat = new T.MeshBasicMaterial({ color: 0x6b5a3a, transparent: true, opacity: 0.55, depthWrite: false, side: T.DoubleSide });
+      for (let x = 0; x < 5; x++) for (let y = 0; y < 7; y++) {
+        if (cells[x + "," + y] === "wood") continue;
+        const h = heightAt(wx(x), wz(y));
+        for (const [geo, mat, dy] of [[new T.CircleGeometry(1.25, 20), dotMat, 0.13], [new T.RingGeometry(1.25, 1.6, 24), rimMat, 0.14]]) {
+          const m = new T.Mesh(geo, mat);
+          m.rotation.x = -Math.PI / 2;
+          m.position.set(wx(x), h + dy, wz(y));
+          terrG.add(m);
+        }
+      }
+    }
+    setTerrain(null);
+    const rings = new T.Group();
+    scene.add(rings);
+    let optLabels = [];
+    const ringMat = { move: new T.MeshBasicMaterial({ color: 2002522, transparent: true, opacity: 0.85, depthWrite: false, side: T.DoubleSide }), atk: new T.MeshBasicMaterial({ color: 14711552, transparent: true, opacity: 0.9, depthWrite: false, side: T.DoubleSide }), sel: new T.MeshBasicMaterial({ color: 15906304, transparent: true, opacity: 0.95, depthWrite: false, side: T.DoubleSide }), fill: new T.MeshBasicMaterial({ color: 2002522, transparent: true, opacity: 0.22, depthWrite: false }) };
+    function setOpts(opts, sel) {
+      while (rings.children.length) {
+        const m = rings.children.pop();
+        m.geometry.dispose();
+      }
+      optLabels = [];
+      const ring = (x, z, r0, r1, mat) => {
+        const m = new T.Mesh(new T.RingGeometry(r0, r1, 40), mat);
+        m.rotation.x = -Math.PI / 2;
+        m.position.set(x, heightAt(x, z) + 0.18, z);
+        rings.add(m);
+        return m;
+      };
+      if (sel && G[sel]) {
+        const g = G[sel], r = Math.max(g.ext[0], g.ext[1]) + 1;
+        ring(g.x, g.z, r, r + 1.3, ringMat.sel);
+      }
+      for (const p of opts || []) {
+        if (p.t === "atk") ring(wx(p.x), wz(p.y), 12.2, 13.8, ringMat.atk).userData.pulse = 1;
+        else {
+          ring(wx(p.x), wz(p.y), 5.6, 6.9, ringMat.move).userData.pulse = 1;
+          const f = new T.Mesh(new T.CircleGeometry(5.6, 30), ringMat.fill);
+          f.rotation.x = -Math.PI / 2;
+          f.position.set(wx(p.x), heightAt(wx(p.x), wz(p.y)) + 0.17, wz(p.y));
+          rings.add(f);
+          optLabels.push(p);
+        }
+      }
+    }
+    function setArrows(list) {
+      while (deco.children.length) {
+        const m = deco.children.pop();
+        m.geometry.dispose();
+      }
+      for (const a of list || []) {
+        const A = a.path ? a.path.map((p) => [wx(p[0]), wz(p[1])]) : [[wx(a.from[0]), wz(a.from[1])], [wx(a.to[0]), wz(a.to[1])]];
+        const s0 = a.s0 ?? 9, e0 = a.e0 ?? (a.ring ? 9.5 : 6);
+        if (a.ring) {
+          // 落腳點：就算箭頭被名牌或高地擋住，也看得出這一軍要走到哪一點
+          const tx = wx(a.to[0]), tz = wz(a.to[1]);
+          const m = new T.Mesh(new T.RingGeometry(7.4, 9.4, 40), new T.MeshBasicMaterial({ color: a.col, transparent: true, opacity: a.op || 0.85, depthWrite: false }));
+          m.rotation.x = -Math.PI / 2;
+          m.position.set(tx, heightAt(tx, tz) + 0.21, tz);
+          deco.add(m);
+        }
+        let P2 = A.map((p) => p.slice());
+        const cut = (p, q, d) => {
+          const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+          return [p[0] + (q[0] - p[0]) / L * d, p[1] + (q[1] - p[1]) / L * d];
+        };
+        P2[0] = cut(P2[0], P2[1], s0);
+        P2[P2.length - 1] = cut(P2[P2.length - 1], P2[P2.length - 2], e0);
+        routeMesh(chaikin(P2, 3), a.col, a.w || 2.2, a.op || 0.85);
+      }
+    }
+    let tagsOn = true, tagData = [], badgeData = [], marks = {};
+    const css = document.createElement("style");
+    css.textContent = `.z3tag{position:absolute;transform:translate(-50%,-100%);padding:1px 7px;border-radius:8px;font-size:12.5px;line-height:1.25;color:#fff;text-align:center;white-space:nowrap;border:2px solid #fff8;font-weight:700;text-shadow:0 1px 2px #0008}.z3tag small{display:block;font-weight:500;font-size:12px}.z3tag.B{background:#2456a6e6}.z3tag.R{background:#b83227e6}.z3tag i{font-style:normal;background:#e07b00;border-radius:999px;padding:0 6px;margin-left:4px;font-size:11px}
+  .z3tag em{display:block;font-style:normal;font-size:11.5px;border-radius:6px;margin-top:1px;padding:0 4px}
+  .z3ter{position:absolute;transform:translate(-50%,-50%);font-size:11.5px;font-weight:700;padding:0 6px;border-radius:999px;white-space:nowrap;color:#fff;opacity:.92}.z3ter.hill{background:#7a5320}.z3ter.mud{background:#3f4a45}.z3ter.wood{background:#23471c}
+  .z3opt{position:absolute;transform:translate(-50%,-50%);font-size:13px;font-weight:800;color:#fff;text-shadow:0 0 3px #063,0 0 3px #063,0 1px 2px #000;white-space:nowrap}
+  .z3bad{position:absolute;transform:translate(-50%,-50%);padding:3px 12px;border-radius:999px;font-size:15px;font-weight:800;color:#fff;border:2px solid #fff;white-space:nowrap;box-shadow:0 2px 8px #0006}`;
+    document.head.appendChild(css);
+    const v3 = new T.Vector3();
+    function project(x, y, z) {
+      v3.set(x, y, z).project(camera);
+      return v3.z > 1 ? null : [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H];
+    }
+    function line2(u) {
+      if (u.str == null && u.seen) return u.type === "car" ? `戰車 ${u.seen.str * 2} 乘？` : `${{ 方: "方陣", 橫: "橫陣", 錐: "錐行", 鉤: "鉤行" }[u.seen.form] || "步卒"} ${u.seen.str * 30}？`;
+      if (u.type === "car") return u.str == null ? "戰車 ？" : `戰車 ${u.str * 2} 乘`;
+      if (u.type === "inf") return u.str == null ? "步卒 ？" : `${{ 方: "方陣", 橫: "橫陣", 錐: "錐行", 鉤: "鉤行" }[u.form]} ${u.str * 30}`;
+      return "配置不明";
+    }
+    function drawTags() {
+      let h = "";
+      if (tagsOn) {
+        const rows = [];
+        for (const g of Object.values(G)) {
+          if (g.gone || !g.u) continue;
+          const p = project(g.x, (g.type === "car" ? 7.5 : 6.2) + heightAt(g.x, g.z), g.z);
+          if (p) rows.push({ g, x: p[0], y: p[1] });
+        }
+        rows.sort((a, b) => a.y - b.y);
+        for (let i = 0; i < rows.length; i++) for (let j = 0; j < i; j++) {
+          const a = rows[i], b = rows[j];
+          if (Math.abs(a.x - b.x) < 92 && Math.abs(a.y - b.y) < 40) a.y = b.y + 40;
+        }
+        for (const r of rows) {
+          const u = r.g.u;
+          h += `<div class="z3tag ${u.side}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;opacity:${r.g.alpha}">${(view.me && u.side === view.me ? "我" : u.side === "B" ? "藍" : "紅") + NMT[u.nm]}${u.gen ? '<i style="background:#8a1c14">主將</i>' : ""}${r.g.dis ? "<i>陣亂</i>" : ""}<small>${line2(u)}</small>${marks[u.id] ? `<em style="background:${marks[u.id].col}">${marks[u.id].text}</em>` : ""}</div>`;
+        }
+      }
+      for (const t of terrLabels) {
+        const q = project(t.x, 0.2, t.z + (view.flip ? -1 : 1) * RS * 0.36);
+        if (q) h += `<div class="z3ter ${t.cls}" style="left:${q[0].toFixed(1)}px;top:${q[1].toFixed(1)}px">${t.text}</div>`;
+      }
+      for (const p of optLabels) {
+        const q = project(wx(p.x), 0.5 + heightAt(wx(p.x), wz(p.y)), wz(p.y));
+        if (q) h += `<div class="z3opt" style="left:${q[0].toFixed(1)}px;top:${q[1].toFixed(1)}px">${p.label || ""}</div>`;
+      }
+      for (const b of badgeData) {
+        const p = project(wx(b.x), 3 + heightAt(wx(b.x), wz(b.y)), wz(b.y));
+        if (p) h += `<div class="z3bad" style="left:${p[0].toFixed(1)}px;top:${(p[1] + (b.below ? 34 : -64)).toFixed(1)}px;background:${b.col}">${b.text}</div>`;
+      }
+      if (h !== drawTags.last) {
+        over.innerHTML = h;
+        drawTags.last = h;
+      }
+    }
+    const view = { flip: false, me: null }, cam = { yaw: 0, pitch: 0.78, dist: 200, tx: 0, tz: 0 };
+    let W = 1, H = 1, home2 = null;
+    function fit() {
+      const r = host.getBoundingClientRect();
+      W = Math.max(1, r.width);
+      H = Math.max(1, r.height);
+      renderer.setSize(W, H, false);
+      camera.aspect = W / H;
+      camera.fov = camera.aspect < 1 ? 56 : 42;
+      camera.updateProjectionMatrix();
+      const vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+      home2 = { yaw: view.flip ? Math.PI : 0, pitch: camera.aspect < 1 ? 1.1 : 0.72, dist: Math.max(CS * 5.3 / 2 / Math.tan(hf / 2), RS * 7.4 / 2 / Math.tan(vf / 2) * (camera.aspect < 1 ? 0.86 : 0.62)) * 1.08, tx: 0, tz: (view.flip ? -1 : 1) * (camera.aspect < 1 ? 2 : 10) };
+    }
+    function resetCam() {
+      Object.assign(cam, home2);
+    }
+    function applyCam() {
+      const cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch);
+      camera.position.set(cam.tx + Math.sin(cam.yaw) * cp * cam.dist, sp * cam.dist, cam.tz + Math.cos(cam.yaw) * cp * cam.dist);
+      camera.lookAt(cam.tx, 0, cam.tz);
+      scene.fog.near = cam.dist * 1.1 + 40;
+      scene.fog.far = cam.dist * 2.6 + 320;
+    }
+    {
+      const pts = /* @__PURE__ */ new Map();
+      let last = null;
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+      canvas.addEventListener("pointerdown", (e) => {
+        canvas.setPointerCapture(e.pointerId);
+        pts.set(e.pointerId, [e.clientX, e.clientY, e.button]);
+        last = null;
+        down = { x: e.clientX, y: e.clientY, t: performance.now() };
+      });
+      let down = null;
+      const pan = (dx, dy) => {
+        const k = cam.dist / H * 1.1, c = Math.cos(cam.yaw), s = Math.sin(cam.yaw);
+        cam.tx = clamp(cam.tx - (dx * c + dy * s) * k, -90, 90);
+        cam.tz = clamp(cam.tz - (-dx * s + dy * c) * k, -110, 110);
+      };
+      canvas.addEventListener("pointermove", (e) => {
+        if (!pts.has(e.pointerId)) return;
+        const p = pts.get(e.pointerId), dx = e.clientX - p[0], dy = e.clientY - p[1];
+        pts.set(e.pointerId, [e.clientX, e.clientY, p[2]]);
+        if (pts.size === 1) {
+          if (p[2] === 2 || e.shiftKey) pan(dx, dy);
+          else {
+            cam.yaw -= dx * 6e-3;
+            cam.pitch = clamp(cam.pitch + dy * 5e-3, 0.28, 1.45);
+          }
+        } else if (pts.size === 2) {
+          const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
+          if (last) {
+            cam.dist = clamp(cam.dist * last.d / d, 45, 420);
+            pan(cx - last.cx, cy - last.cy);
+          }
+          last = { d, cx, cy };
+        }
+      });
+      const up = (e) => {
+        pts.delete(e.pointerId);
+        last = null;
+        if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 8 && performance.now() - down.t < 500 && onTap) tap(e);
+        down = null;
+      };
+      canvas.addEventListener("pointerup", up);
+      canvas.addEventListener("pointercancel", (e) => {
+        pts.delete(e.pointerId);
+        last = null;
+      });
+      canvas.addEventListener("wheel", (e) => {
+        e.preventDefault();
+        cam.dist = clamp(cam.dist * (e.deltaY > 0 ? 1.1 : 0.9), 45, 420);
+      }, { passive: false });
+    }
+    let onTap = null;
+    const ray = new T.Raycaster(), plane = new T.Plane(new T.Vector3(0, 1, 0), 0), hit = new T.Vector3();
+    function tap(e) {
+      const r = canvas.getBoundingClientRect();
+      ray.setFromCamera({ x: (e.clientX - r.left) / r.width * 2 - 1, y: -((e.clientY - r.top) / r.height) * 2 + 1 }, camera);
+      if (!ray.ray.intersectPlane(plane, hit)) return;
+      const x = Math.round(hit.x / CS + 2), y = Math.round(-hit.z / RS + 3);
+      if (x >= 0 && x < 5 && y >= 0 && y < 7 && Math.hypot(hit.x - wx(x), hit.z - wz(y)) < 12) onTap(x, y);
+    }
+    let lastT = performance.now(), alive = true, playing = false;
+    function frame(now) {
+      if (!alive) return;
+      const dt = Math.min(0.05, (now - lastT) / 1e3);
+      lastT = now;
+      clock += dt;
+      applyCam();
+      for (const k of kuai) k.pivot.rotation.y = cam.yaw - k.base;
+      for (const l of leaders) {
+        l.k = (l.k || 0) + ((playing ? 0.5 + 0.5 * Math.sin(clock * 5) : 0) - (l.k || 0)) * Math.min(1, dt * 8);
+        poseCommander(l, l.k, clock);
+      }
+      for (const m of rings.children) if (m.userData.pulse) {
+        const s = 1 + Math.sin(clock * 4) * 0.06;
+        m.scale.set(s, s, 1);
+      }
+      for (const g of Object.values(G)) {
+        const c = Math.cos(g.yaw), s = Math.sin(g.yaw), jig = g.dis ? 1 : 0;
+        {
+          const fz = -(g.ext[1] - 1.2);
+          g.flag.position.set(g.x + fz * s, heightAt(g.x + fz * s, g.z + fz * c), g.z + fz * c);
+          g.flag.rotation.y = cam.yaw;
+          g.flag.cloth.rotation.y = Math.sin(clock * 2 + g.x) * 0.12;
+          g.flag.visible = !g.gone;
+          g.flag.pad.position.x = g.x;
+          g.flag.pad.position.z = g.z;
+          g.flag.pad.position.y = heightAt(g.x, g.z) + 0.16;
+          g.flag.pad.rotation.z = g.yaw;
+          g.flag.pad.visible = !g.gone;
+        }
+        for (const car of g.cars) {
+          if (car.fall) {
+            car.fall += dt;
+            car.g.rotation.z = Math.min(0.5, car.fall * 1.2);
+            if (car.fall > 3) car.g.visible = false;
+          }
+          const lx = car.lx + (jig ? Math.sin(car.lz + 1) * 1.6 : 0), lz = car.lz;
+          car.x = g.x + lx * c + lz * s;
+          car.z = g.z - lx * s + lz * c;
+          car.g.position.x = car.x;
+          car.g.position.z = car.z;
+          car.g.position.y = heightAt(car.x, car.z) + (car.fall > 1.5 ? -(car.fall - 1.5) * 2.5 : 0);
+          car.g.rotation.y = g.yaw + (jig ? Math.sin(car.lx) * 0.25 : 0);
+          if (g.moving || g.atk) {
+            const sp = g.back ? -1 : 1;
+            for (const w of car.wheels) w.rotation.x += dt * 5 * sp;
+            car.legs.forEach((p, k) => {
+              p.rotation.x = Math.sin(clock * 12 + k * 1.7) * 0.6;
+            });
+          } else car.legs.forEach((p) => {
+            p.rotation.x *= 0.85;
+          });
+        }
+        for (const f of g.figs) {
+          if (f.fall) f.fall += dt;
+          f.moving = g.moving && !f.onCar;
+          f.atk = g.atk;
+          if (f.onCar) {
+            const car = f.car, cy = Math.cos(car.g.rotation.y), sy = Math.sin(car.g.rotation.y);
+            if (!car.g.visible) {
+              f.fall = Math.max(f.fall, 2);
+            }
+            writeFig(f.i, car.x + f.ox * cy + f.oz * sy, 1.05 * CSCALE + car.g.position.y, car.z - f.ox * sy + f.oz * cy, car.g.rotation.y, FS * 0.82, f);
+          } else {
+            const lx = f.lx + (jig ? Math.sin(f.ph * 3) * 1.1 : 0), lz = f.lz + (jig ? Math.cos(f.ph * 5) * 1.1 : 0);
+            writeFig(f.i, g.x + lx * c + lz * s, heightAt(g.x + lx * c + lz * s, g.z - lx * s + lz * c), g.z - lx * s + lz * c, g.yaw + (f.ry || 0) + (jig ? Math.sin(f.ph) * 0.5 : 0), FS, f);
+          }
+        }
+      }
+      for (const k in IM) IM[k].instanceMatrix.needsUpdate = true;
+      renderer.render(scene, camera);
+      drawTags();
+      requestAnimationFrame(frame);
+    }
+    const ro = new ResizeObserver(() => {
+      const k = home2 && Math.abs(cam.dist - home2.dist) < 1e-6;
+      fit();
+      if (k || !home2) resetCam();
+    });
+    ro.observe(host);
+    fit();
+    resetCam();
+    requestAnimationFrame(frame);
+    const tween2 = (ms, fn, ctl) => new Promise((res) => {
+      const t0 = performance.now();
+      (function step(now) {
+        const t = ctl && ctl.skip ? 1 : Math.min(1, (now - t0) / ms);
+        fn(t);
+        if (t < 1) requestAnimationFrame(step);
+        else res();
+      })(t0);
+    });
+    const wait2 = (ms, ctl) => new Promise((res) => {
+      if (ctl && ctl.skip) return res();
+      const t = setTimeout(res, ms);
+      if (ctl) ctl.wake = () => {
+        clearTimeout(t);
+        res();
+      };
+    });
+    const BADGE2 = { destroy: "擊潰", half: "折損一半", push: "擊退", repulse: "攻不動", rout: "攻方大敗", tie: "相持" }, COL = { B: "#2456a6", R: "#b83227" }, OR2 = "#e07b00";
+    const api = {
+      setView(o) {
+        const ch = view.flip !== !!o.flip;
+        view.flip = !!o.flip;
+        view.me = o.me || null;
+        if (ch) {
+          fit();
+          resetCam();
+        }
+      },
+      draw(o) {
+        api.setView(o);
+        setTerrain(o.map);
+        syncUnits(o.units.filter((u) => u.alive !== false));
+        setArrows(o.arrows);
+        badgeData = o.badges || [];
+        marks = {};
+        for (const m of o.marks || []) marks[m.id] = m;
+        setOpts(o.opts, o.sel);
+      },
+      resetCam() {
+        fit();
+        resetCam();
+      },
+      rotate(d) {
+        cam.yaw += d;
+      },
+      zoom(k) {
+        cam.dist = clamp(cam.dist * k, 45, 420);
+      },
+      tags(v) {
+        tagsOn = v === void 0 ? !tagsOn : v;
+        return tagsOn;
+      },
+      onTap(f) {
+        onTap = f;
+      },
+      // 把一回合演出來。last：{pre, log}；post：這一回合結束後的部隊
+      async play(last, post, base = {}, ctl) {
+        const pre = last.pre, log = last.log;
+        api.draw({ ...base, units: Object.values(pre).filter((u) => u.alive) });
+        playing = true;
+        const mv = {}, rt = {};
+        for (const m of log.moves) (m.retreat ? rt : mv)[m.id] = m;
+        const lunges = {};
+        for (const b of log.battles) {
+          if (b.type === "meet") {
+            for (const id of b.units) if (!mv[id]) lunges[id] = { to: [b.x, b.y], k: 0.4 };
+          }
+          if (b.type === "attack") for (const a of b.atk) lunges[a.id] = { to: [pre[b.def].x, pre[b.def].y], k: 0.3 };
+          if (b.type === "clash") {
+            const [a, c] = b.units;
+            lunges[a] = { to: [pre[c].x, pre[c].y], k: 0.3 };
+            lunges[c] = { to: [pre[a].x, pre[a].y], k: 0.3 };
+          }
+        }
+        const arrows = [];
+        for (const b of log.battles) if (b.type === "attack") for (const a of b.atk) arrows.push({ from: [pre[a.id].x, pre[a.id].y], to: [pre[b.def].x, pre[b.def].y], col: 14711552, w: 2.6, s0: 6, e0: 8 });
+        for (const m of Object.values(mv)) arrows.push({ from: m.from, to: m.to, col: m.id[0] === "B" ? 4156336 : 13121066, w: 2, op: 0.6, s0: 4, e0: 3 });
+        setArrows(arrows);
+        const st = {};
+        for (const id of Object.keys(G)) {
+          const g = G[id], p = post[id];
+          st[id] = { x0: g.x, z0: g.z, y0: g.yaw, y1: p && p.alive ? yawOf(p.face) : g.yaw };
+        }
+        await wait2(600, ctl);
+        await tween2(2300, (t) => {
+          for (const id of Object.keys(G)) {
+            const g = G[id], s = st[id], e = ease(t);
+            g.yaw = s.y0 + angDiff(s.y0, s.y1) * ease(Math.min(1, t * 1.8));
+            const m = mv[id], l = lunges[id];
+            if (m) {
+              g.x = lerp2(wx(m.from[0]), wx(m.to[0]), e);
+              g.z = lerp2(wz(m.from[1]), wz(m.to[1]), e);
+              g.moving = t < 1;
+              const dx = wx(m.to[0]) - wx(m.from[0]), dz = wz(m.to[1]) - wz(m.from[1]);
+              g.back = Math.sin(g.yaw) * dx + Math.cos(g.yaw) * dz < -0.1;
+            } else if (l) {
+              const k = Math.min(1, t * 1.6);
+              g.x = lerp2(s.x0, wx(l.to[0]), ease(k) * l.k);
+              g.z = lerp2(s.z0, wz(l.to[1]), ease(k) * l.k);
+              g.moving = k < 1;
+              g.atk = k >= 1;
+            }
+          }
+        }, ctl);
+        for (const id of Object.keys(G)) {
+          const g = G[id];
+          g.moving = false;
+          for (const b of log.battles) if (b.type === "attack" && b.def === id) g.atk = true;
+          if (lunges[id]) g.atk = true;
+        }
+        const badges = [];
+        for (const b of log.battles) {
+          if (b.type === "clash") {
+            const a = pre[b.units[0]], c = pre[b.units[1]];
+            badges.push({ x: (a.x + c.x) / 2, y: (a.y + c.y) / 2, text: "相持", col: "#6b5d3a" });
+            continue;
+          }
+          if (b.type === "meet" && b.result === "tie") {
+            badges.push({ x: b.x, y: b.y, text: "相持", col: "#6b5d3a" });
+            continue;
+          }
+          const d = pre[b.def], good = ["destroy", "half", "push"].includes(b.result), pos = b.type === "meet" ? { x: b.x, y: b.y } : { x: d.x, y: d.y };
+          badges.push({ ...pos, text: BADGE2[b.result], col: good ? COL[b.atk[0].id[0]] : COL[b.def[0]] });
+          const fl = b.type === "attack" ? b.atk.find((a) => a.dir === "rear") || b.atk.find((a) => a.dir === "side") : null;
+          if (fl) badges.push({ ...pos, below: true, col: OR2, text: fl.dir === "rear" ? "背後受襲 ×2" : fl.mult > 1 ? "側面受襲 ×1.5" : "側面受襲・鉤行擋住" });
+        }
+        for (const n of log.notes) if (n.t === "lured") {
+          badges.push({ x: n.x, y: n.y, text: "撲空・陣亂", col: OR2 });
+          const f = log.moves.find((m) => m.id === n.by);
+          if (f) badges.push({ x: f.to[0], y: f.to[1], below: true, text: "佯退", col: COL[n.by[0]] });
+        }
+        if (badges.length) {
+          badgeData = badges;
+          await wait2(badges.length > 1 ? 2400 : 1700, ctl);
+        }
+        for (const id of Object.keys(G)) {
+          const g = G[id], p = post[id];
+          if (!p || !p.alive) {
+            for (const f of g.figs) f.fall = f.fall || 0.01 + Math.random() * 0.4;
+            for (const c of g.cars) c.fall = c.fall || 0.01;
+            g.gone = true;
+            g.alpha = 0.5;
+          } else if (p.str != null && g.str != null && p.str < g.str && g.type === p.type) shrink(g, p.str, false);
+        }
+        const s2 = {};
+        for (const id of Object.keys(G)) s2[id] = { x: G[id].x, z: G[id].z };
+        await tween2(1500, (t) => {
+          for (const id of Object.keys(G)) {
+            const g = G[id], p = post[id];
+            if (!p || !p.alive) continue;
+            const e = ease(t), tx = wx(p.x), tz = wz(p.y);
+            if (Math.hypot(tx - s2[id].x, tz - s2[id].z) > 0.2) {
+              g.x = lerp2(s2[id].x, tx, e);
+              g.z = lerp2(s2[id].z, tz, e);
+              g.moving = t < 1;
+              g.back = true;
+              g.atk = false;
+            } else if (t > 0.4) g.atk = false;
+          }
+        }, ctl);
+        await wait2(500, ctl);
+        badgeData = [];
+        playing = false;
+        api.draw({ ...base, units: Object.values(post).filter((u) => u.alive) });
+      },
+      destroy() {
+        alive = false;
+        ro.disconnect();
+        renderer.dispose();
+        host.innerHTML = "";
+      }
+    };
+    return api;
+  }
+
+  // web/stage.js
+  var hex = (c) => typeof c === "number" ? c : parseInt(String(c).replace("#", "").slice(0, 6), 16);
+  function makeStage(el, opt = {}) {
+    el.innerHTML = '<div class="st2"></div><div class="st3"></div><div class="sttool"></div>';
+    const b2 = el.querySelector(".st2"), b3 = el.querySelector(".st3"), tool = el.querySelector(".sttool");
+    let can3 = !!window.THREE && !opt.flat, mode = "2d", sc = null, last = null, pick = null, shown = true, map = null;
+    try {
+      if (can3) {
+        const c = document.createElement("canvas");
+        can3 = !!(c.getContext("webgl") || c.getContext("experimental-webgl"));
+      }
+    } catch (e) {
+      can3 = false;
+    }
+    try {
+      mode = can3 && localStorage.getItem("zfvs-view") !== "2d" ? "3d" : "2d";
+    } catch (e) {
+      mode = can3 ? "3d" : "2d";
+    }
+    function ensure3() {
+      if (!sc) {
+        try {
+          sc = createScene(b3);
+          sc.onTap((x, y) => {
+            if (!pick || !last) return;
+            const o = (last.opts || []).find((p) => p.x === x && p.y === y);
+            if (o) return pick({ opt: o.i });
+            const u = last.units.find((z) => z.x === x && z.y === y);
+            if (u) pick({ unit: u.id });
+          });
+        } catch (e) {
+          can3 = false;
+          mode = "2d";
+        }
+      }
+      return sc;
+    }
+    function layout2() {
+      el.classList.toggle("s3d", mode === "3d" && shown);
+      b2.style.display = mode === "2d" && shown ? "" : "none";
+      b3.style.display = mode === "3d" && shown ? "" : "none";
+      tool.style.display = shown ? "" : "none";
+      tool.innerHTML = (mode === "3d" ? '<button data-v="l" aria-label="向左旋轉">↺</button><button data-v="r" aria-label="向右旋轉">↻</button><button data-v="in" aria-label="拉近">＋</button><button data-v="out" aria-label="拉遠">－</button><button data-v="home">回正</button><button data-v="tags">名牌</button>' : "") + (can3 ? `<button data-v="mode">${mode === "3d" ? "平面" : "立體"}</button>` : "");
+    }
+    const conv = (o) => ({ ...o, arrows: (o.arrows || []).map((a) => ({ from: a.from, to: a.to, col: hex(a.col), w: (a.w || 9) >= 9 ? 2.8 : 2.3, op: a.op && a.op < 1 ? 0.75 : 0.9, ring: !!a.ring })) });
+    function redraw() {
+      if (!last) return;
+      if (mode === "3d" && ensure3()) sc.draw(conv(last));
+      else b2.innerHTML = boardSvg(last);
+    }
+    tool.onclick = (e) => {
+      const b = e.target.closest("[data-v]");
+      if (!b) return;
+      const v = b.dataset.v;
+      if (v === "mode") {
+        mode = mode === "3d" ? "2d" : "3d";
+        try {
+          localStorage.setItem("zfvs-view", mode);
+        } catch (er) {
+        }
+        layout2();
+        redraw();
+        return;
+      }
+      if (!sc) return;
+      if (v === "l") sc.rotate(-0.35);
+      if (v === "r") sc.rotate(0.35);
+      if (v === "in") sc.zoom(0.85);
+      if (v === "out") sc.zoom(1.18);
+      if (v === "home") sc.resetCam();
+      if (v === "tags") sc.tags();
+    };
+    b2.onclick = (e) => {
+      if (!pick) return;
+      const op = e.target.closest("[data-opt]"), un = e.target.closest("[data-u]");
+      if (op) pick({ opt: +op.dataset.opt });
+      else if (un) pick({ unit: un.dataset.u });
+    };
+    layout2();
+    return {
+      get mode() {
+        return mode;
+      },
+      // 目前這一局的地形；之後每次畫面更新都會帶著它
+      setMap(m) {
+        map = m || null;
+      },
+      draw(o) {
+        last = { ...o, map: o.map || map };
+        if (!shown) {
+          shown = true;
+          layout2();
+        }
+        redraw();
+      },
+      clear() {
+        shown = false;
+        last = null;
+        layout2();
+      },
+      onPick(f) {
+        pick = f;
+      },
+      async play(lastRound, post, base, ctl) {
+        base = { ...base, map };
+        if (mode === "3d" && ensure3()) await sc.play(lastRound, post, base, ctl);
+        else await playRound(b2, lastRound, post, base, ctl);
+      },
+      tap(x, y) {
+        if (!pick || !last) return;
+        const o = (last.opts || []).find((p) => p.x === x && p.y === y);
+        if (o) return pick({ opt: o.i });
+        const u = last.units.find((z) => z.x === x && z.y === y);
+        if (u) pick({ unit: u.id });
+      }
+    };
+  }
+
+  // web/report.js
+  var SIDE = { B: "藍", R: "紅" };
+  var NM2 = { L: "左軍", M: "中軍", R: "右軍" };
+  var uname = (id) => SIDE[id[0]] + NM2[id[1]];
+  var DIR = { front: "正面", side: "側面", rear: "背後" };
+  var fmt = (n) => (Math.round(n * 100) / 100).toString();
+  var RES = {
+    destroy: (d) => `${d}被擊潰`,
+    half: (d) => `${d}折損一半，後撤一格`,
+    push: (d) => `${d}被擊退一格（守方折 1、攻方折 0.5）`,
+    repulse: (d) => `攻不動${d}（攻方折 1、守方折 0.5）`,
+    rout: (d) => `撞上${d}大敗，攻方各折損一半`,
+    tie: () => "勢均力敵，雙方各折 0.5"
+  };
+  function battleText(b, pre) {
+    if (b.type === "clash") return { head: `${uname(b.units[0])}與${uname(b.units[1])}互相攻擊：勢均力敵，雙方各折 0.5`, calc: "" };
+    if (b.type === "meet" && b.result === "tie") return { head: `${uname(b.units[0])}與${uname(b.units[1])}在途中相遇：勢均力敵，雙方各折 0.5，都沒能前進`, calc: "" };
+    const who = b.atk.map((a) => `${uname(a.id)}（${DIR[a.dir]}）`).join("、");
+    const head = (b.type === "meet" ? `${uname(b.atk[0].id)}與${uname(b.def)}在途中相遇：` : `${who}攻擊${uname(b.def)}：`) + RES[b.result](uname(b.def));
+    const calc = "攻 " + b.atk.map((a) => `${fmt(pre[a.id].str)}${a.f.length ? "・" + a.f.join("・") : ""}${a.mult > 1 ? "・" + DIR[a.dir] + "×" + a.mult : ""}＝${fmt(a.pow)}`).join(" ＋ ") + `；守 ${fmt(pre[b.def].str)}${b.defF.length ? "・" + b.defF.join("・") : ""}＝${fmt(b.defPow)}；${fmt(b.ratio)} 倍`;
+    return { head, calc };
+  }
+
+  // web/ai.js
+  var rnd = { s: 1, seed(n) {
+    this.s = n >>> 0 || 1;
+  }, f() {
+    let x = this.s;
+    x ^= x << 13;
+    x >>>= 0;
+    x ^= x >>> 17;
+    x ^= x << 5;
+    x >>>= 0;
+    this.s = x;
+    return x / 4294967296;
+  }, i(n) {
+    return Math.floor(this.f() * n);
+  }, pick(a) {
+    return a[this.i(a.length)];
+  } };
+  function randomSetup() {
+    const car = rnd.pick(["L", "M", "R"]);
+    const o = ["L", "M", "R"].filter((x) => x !== car);
+    const n = 1 + rnd.i(5);
+    const inf = {};
+    inf[o[0]] = { n, form: rnd.pick(FORMS) };
+    inf[o[1]] = { n: 6 - n, form: rnd.pick(FORMS) };
+    return { car, inf, gen: "M" };
+  }
+  var names = (S) => (side) => ["L", "M", "R"].filter((n) => S.units[side + n].alive);
+  function allFlags(S, side) {
+    const out = [];
+    for (const nm of names(S)(side)) {
+      const u = S.units[side + nm];
+      for (const k of KINDS) out.push({ u: nm, k });
+      if (u.type === "inf") {
+        for (const f of FORMS) if (f !== u.form) out.push({ u: nm, k: "form", form: f });
+      }
+    }
+    return out;
+  }
+  function belief(S, side) {
+    const B = clone(S), en = enemyOf(side);
+    for (const nm of ["L", "M", "R"]) {
+      const e = B.units[en + nm];
+      if (!e.alive) continue;
+      const k = S.know[side][e.id] || {};
+      if (k.live) continue;
+      const type = k.type || "inf";
+      e.type = type;
+      e.form = type === "car" ? null : k.form || "橫";
+      e.str = k.str !== void 0 && k.type === type ? k.str : 3;
+    }
+    // 對方各軍的既定方案看不到：一律當作會繼續前進
+    if (B.cmd === "lead") for (const nm of ["L", "M", "R"]) B.units[en + nm].plan = "adv";
+    return B;
+  }
+  function nearestEnemyDist(S, u) {
+    let d = 99;
+    for (const n of ["L", "M", "R"]) {
+      const e = S.units[enemyOf(u.side) + n];
+      if (e.alive) d = Math.min(d, Math.abs(e.x - u.x) + Math.abs(e.y - u.y));
+    }
+    return d;
+  }
+  function threat(S, side) {
+    let n = 0;
+    const en = enemyOf(side);
+    for (const a of ["L", "M", "R"]) for (const b of ["L", "M", "R"]) {
+      const u = S.units[side + a], e = S.units[en + b];
+      if (!u.alive || !e.alive) continue;
+      if (Math.abs(u.x - e.x) + Math.abs(u.y - e.y) !== 1) continue;
+      const d = [u.x - e.x, u.y - e.y];
+      if (!(d[0] === e.face[0] && d[1] === e.face[1]) && !(e.type === "inf" && e.form === "鉤" && !(d[0] === -e.face[0] && d[1] === -e.face[1]))) n++;
+    }
+    return n;
+  }
+  function evalState(S, side) {
+    const en = enemyOf(side);
+    if (S.over) {
+      if (S.over.winner === side) return 100;
+      if (S.over.winner === en) return -100;
+    }
+    const tot = (s) => ["L", "M", "R"].reduce((a, n) => a + S.units[s + n].str, 0);
+    let v = 2 * (tot(side) - tot(en)) + 5 * (S.lost[en] - S.lost[side]) + 1.5 * (S.flank[side] - S.flank[en]);
+    for (const n of ["L", "M", "R"]) {
+      const u = S.units[side + n];
+      if (u.alive) v -= 0.12 * nearestEnemyDist(S, u);
+    }
+    v += 0.7 * (threat(S, side) - threat(S, en));
+    for (const n of ["L", "M", "R"]) {
+      if (S.units[en + n].alive && S.units[en + n].dis) v += 0.9;
+      if (S.units[side + n].alive && S.units[side + n].dis) v -= 0.9;
+    }
+    return v;
+  }
+  function aiJudge(S, side, plan) {
+    if (S.round === 1) return opening(S, side, plan);
+    const Bf = belief(S, side);
+    const en = enemyOf(side);
+    const mine = [];
+    const fl = [null, ...allFlags(Bf, side)];
+    for (const signal of ["drum", "gong"]) for (const f of fl) mine.push({ signal, flags: f ? [f] : [] });
+    const theirs = [{ signal: "drum", flags: [] }, { signal: "gong", flags: [] }];
+    let best = null, bv = -1e9;
+    for (const m of mine) {
+      let mn = 1e9, sum = 0;
+      for (const t of theirs) {
+        const r = side === "B" ? resolve(Bf, m, t) : resolve(Bf, t, m);
+        const v2 = evalState(r.S, side);
+        mn = Math.min(mn, v2);
+        sum += v2;
+      }
+      const v = 0.5 * mn + 0.5 * sum / theirs.length + rnd.f() * 0.05;
+      if (v > bv) {
+        bv = v;
+        best = m;
+      }
+    }
+    const score = (m) => {
+      let mn = 1e9, sum = 0;
+      for (const t of theirs) {
+        const r = side === "B" ? resolve(Bf, m, t) : resolve(Bf, t, m);
+        const v = evalState(r.S, side);
+        mn = Math.min(mn, v);
+        sum += v;
+      }
+      return 0.5 * mn + 0.5 * sum / theirs.length;
+    };
+    const mode = Bf.cmd || "flag";
+    if (mode !== "flag") {
+      // 主將親率：親率的一軍＋一面旗；自由指揮：三軍都可以。逐軍試著再加一道令，有變好才留
+      const genAt = mode === "lead" ? Bf.gen[side].at : null;
+      const ok = (fs) => mode === "free" || fs.filter((f) => f.u !== genAt).length <= 1;
+      let cur = { signal: best.signal, flags: best.flags.slice() }, cv = score(cur);
+      for (let pass = 0; pass < 2; pass++) for (const nm of names(Bf)(side)) {
+        for (const f of allFlags(Bf, side).filter((z) => z.u === nm)) {
+          const t = { ...cur, flags: [...cur.flags.filter((z) => z.u !== nm), f] };
+          if (!ok(t.flags)) continue;
+          const v = score(t);
+          if (v > cv + 1e-9) {
+            cv = v;
+            cur = t;
+          }
+        }
+      }
+      best = cur;
+      bv = cv;
+    }
+    if (Bf.hui && Bf.hui[side] && mode !== "free") {
+      let cur = { signal: best.signal, flags: best.flags.slice(), hui: true }, cv = score(cur);
+      for (let pass = 0; pass < 2; pass++) for (const nm of names(Bf)(side)) {
+        for (const f of allFlags(Bf, side).filter((z) => z.u === nm)) {
+          const t = { ...cur, flags: [...cur.flags.filter((z) => z.u !== nm), f] }, v = score(t);
+          if (v > cv + 1e-9) {
+            cv = v;
+            cur = t;
+          }
+        }
+      }
+      if (cur.flags.length > 1 && cv > bv + 2.5) return cur;
+    }
+    return best;
+  }
+  function opening(S, side, plan) {
+    const fl = ["L", "M", "R"].map((nm) => ({ u: nm, k: "adv" }));
+    if (plan === "flankL") fl[0].k = "diagL";
+    if (plan === "flankR") fl[2].k = "diagR";
+    if (plan === "hold") return { signal: "gong", flags: fl.map((f) => ({ u: f.u, k: "hold" })) };
+    return { signal: "drum", flags: fl };
+  }
+
+  // web/host.js
+  var SK = { blue: "B", red: "R" };
+  var SIDES = ["blue", "red"];
+  function makeHost(be, opt = {}) {
+    let H = { phase: "setup", S: null, setups: { blue: null, red: null }, ords: { blue: null, red: null }, logs: [], snaps: [], auto: !!opt.auto, maxRounds: P.maxRounds, game: 1, rev: 0, mapMode: opt.mapMode || "random", map: PLAIN_MAP, cmd: opt.cmd || "lead" };
+    const plans = {};
+    const genMap = () => H.mapMode === "plain" ? PLAIN_MAP : randomMap(() => rnd.f());
+    let onChange = opt.onChange || (() => {
+    }), ready = false, timer = null;
+    rnd.seed((Date.now() ^ Math.random() * 1e9) >>> 0);
+    H.map = genMap();
+    const trimLog = (log) => ({
+      round: log.round,
+      moves: log.moves,
+      notes: log.notes,
+      orders: log.orders,
+      battles: log.battles.map((b) => ({ ...b, text: battleText(b, log.pre) }))
+    });
+    const sideLog = (log, side) => ({ ...log, notes: log.notes.filter((n) => n.t === "wood" ? n.id[0] === SK[side] : n.t === "genmove" || n.t === "genlost" ? n.side === SK[side] : true), orders: Object.fromEntries(Object.entries(log.orders).filter(([id]) => id[0] === SK[side])) });
+    const pubLog = (log) => ({ round: log.round, moves: log.moves, notes: log.notes.filter((n) => !["wood", "genmove", "genlost"].includes(n.t)), orders: {}, battles: log.battles.map((b) => ({ ...b, text: { head: b.text.head, calc: "" } })) });
+    function publish() {
+      H.rev++;
+      const st = { phase: H.phase, game: H.game, ready: { blue: !!H.setups.blue, red: !!H.setups.red }, sent: { blue: !!H.ords.blue, red: !!H.ords.red }, maxRounds: H.maxRounds, rev: H.rev, map: H.map || PLAIN_MAP, mapMode: H.mapMode, cmd: H.cmd || "lead" };
+      const last = H.logs.length ? H.logs[H.logs.length - 1] : null, prev = H.snaps.length ? H.snaps[H.snaps.length - 1] : null;
+      const fin = H.phase === "over" ? { S: H.S, logs: H.logs, setups: H.setups } : null;
+      for (const s of SIDES) {
+        be.set("view/" + s, {
+          ...st,
+          mySetup: H.setups[s],
+          myOrd: H.ords[s],
+          v: H.S ? viewFor(H.S, SK[s]) : null,
+          last: last ? { log: sideLog(last, s), pre: viewFor(prev, SK[s]).units } : null,
+          fin
+        });
+      }
+      be.set("pub", { ...st, v: H.S ? fin ? fullView(H.S) : pubView(H.S) : null, last: last ? { log: pubLog(last), pre: pubView(prev).units } : null, fin });
+      be.set("host", H);
+      onChange(H);
+    }
+    function start() {
+      if (H.phase !== "setup" || !H.setups.blue || !H.setups.red) return false;
+      H.S = newGame(H.setups.blue, H.setups.red, { maxRounds: H.maxRounds, map: H.map || PLAIN_MAP, cmd: H.cmd || "lead" });
+      H.phase = "play";
+      H.ords = { blue: null, red: null };
+      H.logs = [];
+      H.snaps = [];
+      publish();
+      return true;
+    }
+    function settle() {
+      if (H.phase !== "play" || !H.ords.blue || !H.ords.red) return false;
+      const r = resolve(H.S, H.ords.blue, H.ords.red);
+      H.snaps.push(H.S);
+      H.logs.push(trimLog(r.log));
+      H.S = r.S;
+      H.ords = { blue: null, red: null };
+      if (H.S.over) H.phase = "over";
+      publish();
+      return true;
+    }
+    function maybeAuto() {
+      clearTimeout(timer);
+      if (!H.auto) return;
+      if (H.phase === "setup" && H.setups.blue && H.setups.red && opt.autoStart) timer = setTimeout(start, 50);
+      if (H.phase === "play" && H.ords.blue && H.ords.red) timer = setTimeout(settle, opt.autoDelay ?? 3e3);
+    }
+    function takeSetup(s, v) {
+      if (!ready || H.phase !== "setup" || !v || v.game !== H.game || !validSetup(v)) return;
+      const su = { car: v.car, inf: v.inf, ...v.gen ? { gen: v.gen } : {} };
+      if (JSON.stringify(H.setups[s]) === JSON.stringify(su)) return;
+      H.setups[s] = su;
+      publish();
+      maybeAuto();
+    }
+    function takeOrd(s, v) {
+      if (!ready || H.phase !== "play" || !v || v.game !== H.game || v.round !== H.S.round) return;
+      const hui = !!v.hui && H.S.round > 1 && !!H.S.hui[SK[s]];
+      const cm = H.S.cmd || "flag";
+      const o = { signal: v.signal === "gong" ? "gong" : "drum", flags: (v.flags || []).slice(0, cm !== "flag" || H.S.round === 1 || hui ? 3 : 1), hui };
+      if (cm === "lead" && ["L", "M", "R"].includes(v.gen)) o.gen = v.gen;
+      if (v.cancel) {
+        if (!H.ords[s]) return;
+        H.ords[s] = null;
+        publish();
+        clearTimeout(timer);
+        return;
+      }
+      if (JSON.stringify(H.ords[s]) === JSON.stringify(o)) return;
+      H.ords[s] = o;
+      publish();
+      maybeAuto();
+    }
+    const api = {
+      get H() {
+        return H;
+      },
+      start,
+      settle,
+      setAuto(v) {
+        H.auto = !!v;
+        publish();
+        maybeAuto();
+      },
+      setMax(n) {
+        if (H.phase === "setup") {
+          H.maxRounds = Math.max(4, Math.min(20, n | 0));
+          publish();
+        }
+      },
+      reset() {
+        clearTimeout(timer);
+        H = { ...H, phase: "setup", S: null, setups: { blue: null, red: null }, ords: { blue: null, red: null }, logs: [], snaps: [], game: H.game + 1 };
+        H.map = genMap();
+        be.set("setup/blue", null);
+        be.set("setup/red", null);
+        be.set("ord/blue", null);
+        be.set("ord/red", null);
+        publish();
+      },
+      // 指揮方式：只有布陣階段可以換
+      setCmd(mode) {
+        if (H.phase !== "setup") return;
+        H.cmd = ["lead", "flag", "free"].includes(mode) ? mode : "lead";
+        publish();
+      },
+      // 換地圖：只有布陣階段可以換（開戰後地形不變）
+      setMap(mode) {
+        if (H.phase !== "setup") return;
+        H.mapMode = mode === "plain" ? "plain" : "random";
+        H.map = genMap();
+        publish();
+      },
+      undo() {
+        if (!H.snaps.length) return;
+        H.S = H.snaps.pop();
+        H.logs.pop();
+        H.phase = "play";
+        H.ords = { blue: null, red: null };
+        publish();
+      },
+      bot(s) {
+        if (H.phase === "setup") {
+          H.setups[s] = randomSetup();
+          publish();
+          maybeAuto();
+        } else if (H.phase === "play") {
+          if (H.S.round === 1) plans[s] = rnd.pick(["frontal", "flankL", "flankR"]);
+          H.ords[s] = aiJudge(H.S, SK[s], plans[s]);
+          publish();
+          maybeAuto();
+        }
+      },
+      onChange(f) {
+        onChange = f;
+        f(H);
+      }
+    };
+    let first = true;
+    be.on("host", (v) => {
+      if (!first) return;
+      first = false;
+      if (v && v.phase && !opt.fresh) H = { ...H, ...v };
+      ready = true;
+      publish();
+      for (const s of SIDES) {
+        be.on("setup/" + s, (x) => takeSetup(s, x));
+        be.on("ord/" + s, (x) => takeOrd(s, x));
+      }
+    });
+    return api;
+  }
+
+  // web/style.js
+  var TYPES = {
+    feint: { name: "偽遁誘敵", like: "城濮之戰（前 632 年）", src: "《左傳・僖公二十八年》", quote: "欒枝使輿曳柴而偽遁，楚師馳之，原軫、郤溱以中軍公族橫擊之。", plain: "欒枝讓戰車拖著樹枝假裝敗逃，楚軍驅車追趕，原軫、郤溱率領中軍的公族部隊攔腰橫擊。", west: "黑斯廷斯之戰（1066 年）：諾曼騎兵佯裝敗退，引英軍離開陣地後回頭反擊。" },
+    pincer: { name: "兩翼包抄", like: "鄢陵之戰（前 575 年）", src: "《左傳・成公十六年》", quote: "請分良以擊其左右，而三軍萃於王卒，必大敗之。", plain: "請把精兵分開，攻擊楚軍的左右兩翼，再集中三軍合擊楚王的親兵，一定能大敗楚軍。", west: "坎尼會戰（前 216 年）：漢尼拔讓中央後退，兩翼合圍羅馬軍。" },
+    combo: { name: "正合奇勝", like: "正兵牽制、奇兵決勝", src: "《孫子・兵勢》", quote: "凡戰者，以正合，以奇勝。", plain: "作戰都是用正兵和敵人接戰，用奇兵取勝。", west: "高加米拉之戰（前 331 年）：亞歷山大以步兵方陣牽制正面，騎兵從側面決勝。" },
+    flank: { name: "迂迴側背", like: "以迂為直", src: "《孫子・軍爭》", quote: "軍爭之難者，以迂為直，以患為利。", plain: "兩軍相爭最難的地方，是把迂迴的遠路變成直達的近路，把不利變成有利。", west: "洛伊滕會戰（1757 年）：腓特烈大帝全軍斜行，繞到奧軍左翼側面發動攻擊。" },
+    weak: { name: "先犯其弱", like: "繻葛之戰（前 707 年）", src: "《左傳・桓公五年》", quote: "陳亂，民莫有鬥心，若先犯之，必奔。", plain: "陳國正在內亂，士兵沒有鬥志，如果先攻擊他們，一定會逃跑。", west: "" },
+    square: { name: "方陣禦車", like: "以方陣擋住戰車", src: "《孫臏兵法・十陣》", quote: "方陳者，所以剸也。", plain: "方陣，是用來截斷敵人的。", west: "滑鐵盧之戰（1815 年）：英軍步兵結成方陣，擋住法軍騎兵的反覆衝擊。" },
+    front: { name: "正面相持", like: "兩軍正面硬碰", src: "《孫子・謀攻》", quote: "敵則能戰之。", plain: "兵力和敵人相當，就要能設法和它對戰。", west: "希臘重裝步兵方陣會戰：兩個方陣正面對撞，比誰先撐不住。" },
+    wait: { name: "按兵不動", like: "先求不敗", src: "《孫子・軍形》", quote: "不可勝在己，可勝在敵。", plain: "不被敵人打敗，靠的是自己；能不能打敗敵人，要看敵人有沒有露出破綻。", west: "" }
+  };
+  var WON = ["destroy", "half", "push"];
+  function styleOf(fin, side) {
+    const S0 = newGame(fin.setups.blue, fin.setups.red, { map: fin.S && fin.S.map, cmd: fin.S && fin.S.cmd }), pos = {}, str0 = {};
+    for (const id of IDS) {
+      pos[id] = [S0.units[id].x, S0.units[id].y];
+      str0[id] = S0.units[id].str0;
+    }
+    const en = enemyOf(side), st = { lured: [], hitDis: [], flankL: [], flankR: [], rear: [], combo: [], square: [], attacks: 0, firstWin: null };
+    for (const log of fin.logs) {
+      for (const n of log.notes) if (n.t === "lured" && n.by[0] === side) st.lured.push({ round: log.round, by: n.by, id: n.id });
+      for (const b of log.battles) {
+        if (b.type === "clash" || b.type === "meet" && b.units.some((u) => u[0] === side)) st.attacks++;
+        if (b.type !== "attack") continue;
+        if (b.def[0] === side) {
+          if (b.atk.some((a) => a.f.some((t) => t.startsWith("戰車撞方陣"))) && !WON.includes(b.result)) st.square.push({ round: log.round, def: b.def });
+          continue;
+        }
+        st.attacks++;
+        const won = WON.includes(b.result);
+        if (won && !st.firstWin) st.firstWin = { round: log.round, def: b.def };
+        if (won && b.vsDis) st.hitDis.push({ round: log.round, def: b.def });
+        if (!b.flank) continue;
+        const d = pos[b.def];
+        for (const a of b.atk) {
+          if (!(a.mult > 1)) continue;
+          if (a.dir === "rear") st.rear.push({ round: log.round, id: a.id, def: b.def });
+          else {
+            const dx = (pos[a.id][0] - d[0]) * (side === "B" ? 1 : -1);
+            (dx < 0 ? st.flankL : st.flankR).push({ round: log.round, id: a.id, def: b.def });
+          }
+        }
+        if (b.atk.length >= 2 && b.atk.some((a) => a.dir === "front")) st.combo.push({ round: log.round, def: b.def, ids: b.atk.map((a) => a.id) });
+      }
+      for (const m of log.moves) pos[m.id] = m.to;
+    }
+    const es = ["L", "M", "R"].map((n) => en + n), minS = Math.min(...es.map((i) => str0[i])), maxS = Math.max(...es.map((i) => str0[i]));
+    const all = [...st.flankL, ...st.flankR, ...st.rear];
+    let k, why;
+    const lure = st.lured.map((x) => ({ x, h: st.hitDis.find((z) => z.round === x.round + 1 && z.def === x.id) })).find((z) => z.h);
+    if (lure) {
+      k = "feint";
+      why = `第 ${lure.x.round} 回合，${uname(lure.x.by)}佯退，${uname(lure.x.id)}撲空追上來、陷入陣亂；第 ${lure.h.round} 回合趁亂打贏了它。`;
+    } else if (st.flankL.length && st.flankR.length || st.rear.length) {
+      k = "pincer";
+      why = st.rear.length ? `第 ${st.rear[0].round} 回合，${uname(st.rear[0].id)}繞到${uname(st.rear[0].def)}的背後得手。` : `左右兩邊都從側面得手：第 ${st.flankL[0].round} 回合${uname(st.flankL[0].id)}、第 ${st.flankR[0].round} 回合${uname(st.flankR[0].id)}。`;
+    } else if (st.combo.length) {
+      const x = st.combo[0];
+      k = "combo";
+      why = `第 ${x.round} 回合，${x.ids.map(uname).join("、")}一正一側同時打${uname(x.def)}。`;
+    } else if (all.length) {
+      const x = all[0];
+      k = "flank";
+      why = `第 ${x.round} 回合，${uname(x.id)}從側面打中${uname(x.def)}。`;
+    } else if (st.firstWin && str0[st.firstWin.def] === minS && minS < maxS) {
+      k = "weak";
+      why = `第一場打贏的對象是對方兵力最少的${uname(st.firstWin.def)}（第 ${st.firstWin.round} 回合）。`;
+    } else if (st.square.length) {
+      const x = st.square[0];
+      k = "square";
+      why = `第 ${x.round} 回合，${uname(x.def)}結方陣擋下了戰車。`;
+    } else if (st.attacks) {
+      k = "front";
+      why = "整局都在正面交戰，沒有從側面或背後得手。";
+    } else {
+      k = "wait";
+      why = "整局沒有主動接戰。";
+    }
+    return { key: k, ...TYPES[k], why, stats: st };
+  }
+
+  // web/app.js
+  var $ = (s) => document.querySelector(s);
+  var params = new URLSearchParams(location.search);
+  var ART = !!window.ZF_ARTIFACT;
+  var LOCAL = params.get("local") === "1";
+  var LQ = LOCAL ? "&local=1" : "";
+  var role = ART ? null : params.get("role");
+  var room = (params.get("room") || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+  var SOLO = "";
+  var EPOCH = 0;
+  function goHome() {
+    EPOCH++;
+    SOLO = "";
+    role = null;
+    room = "";
+    document.body.className = "";
+    $("#modal").hidden = true;
+    boot();
+  }
+  var SN = { red: "紅軍", blue: "藍軍" };
+  var OTHER = { red: "blue", blue: "red" };
+  var NM3 = { L: "左軍", M: "中軍", R: "右軍" };
+  var FORMN = { 方: "方陣", 橫: "橫陣", 錐: "錐行", 鉤: "鉤行" };
+  var FORMD = {
+    方: ["防守厚實（守 ×1.25），擋得住戰車（戰車打它只剩一半）", "沒有攻擊加成"],
+    橫: ["正面寬，攻擊 ×1.2", "防守沒有加成"],
+    錐: ["攻擊 ×1.5，適合突擊與側擊", "防守 ×0.8，挨打吃虧"],
+    鉤: ["兩翼往後彎、轉身朝外，側面挨打不吃虧", "攻守都沒有加成；背後仍然怕打"]
+  };
+  var esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  var parse = (v) => {
+    if (v == null) return null;
+    if (typeof v !== "string") return v;
+    try {
+      return JSON.parse(v);
+    } catch (e) {
+      return null;
+    }
+  };
+  var tag = (s) => `<b class="${s === "blue" || s === "B" ? "tB" : "tR"}">${s === "blue" || s === "B" ? "藍軍" : "紅軍"}</b>`;
+  // 地形說明（規則說明、布陣畫面、下令畫面共用，數字取自參數）
+  var TERR_HELP = () => ({
+    hill: `<b>高地</b>：守在上面的一軍防守 ×${P.hillDef}（《孫子・軍爭》「高陵勿向」：敵人佔了高地，不要仰攻）。要打它，從側面、背後打，或引它下來。`,
+    mud: `<b>泥淖</b>：戰車陷在裡面、或衝進去打裡面的敵軍，戰力 ×${P.mudCar}；步卒不受影響（《六韜・戰車》「車貴知地形」）。`,
+    wood: `<b>樹林</b>：部隊不能進去。可以用來擋住側面；但被打退時背後若是樹林，就無路可退，直接潰散。樹林只會出現在兩翼和中線兩側，不會擋在三軍開局的正前方。`
+  });
+  var TERR_SHORT = () => ({
+    hill: `<b>高地</b>：守在上面，防守 ×${P.hillDef}。`,
+    mud: `<b>泥淖</b>：戰車陷在裡面、或衝進去打，戰力 ×${P.mudCar}；步卒不受影響。`,
+    wood: `<b>樹林</b>：不能進去；背後是樹林時被打退，會無路可退而潰散。`
+  });
+  // 指揮方式（三種可切換）和「為什麼有指揮限制」的說明
+  var CUR_CMD = "lead", SEEN_INTRO = {};
+  var CMDN = { lead: "主將親率", flag: "金鼓一旗", free: "自由指揮" };
+  var CMD_WHY = "古代戰場沒有無線電。《孫子・軍爭》引《軍政》說：「言不相聞，故為金鼓；視不相見，故為旌旗。」主將只能靠金鼓和旗幟傳令，而且人只會在三軍當中的某一軍。";
+  var CMD_LIST = {
+    lead: "<li><b>主將親率的一軍</b>：你人在那裡，每回合都能直接下令。</li><li><b>旗令</b>：只有一面旗，每回合再單獨指揮另外一軍。</li><li><b>第三軍</b>：這一回合管不到。它照你上次交代的方案行動（繼續前進，或守在原地）。</li>",
+    flag: "<li><b>金鼓</b>：全軍都聽得到的訊號。擊鼓，各軍照面向前進；鳴金，各軍停住。</li><li><b>一面旗</b>：每回合只能單獨指揮一軍，給它下一道精確的命令。</li><li><b>其餘兩軍</b>：只聽金鼓，所以只能一起進、一起停。</li>"
+  };
+  var cmdIntro = (c) => c === "free" ? `<h2>這一局是自由指揮</h2><p>${CMD_WHY}</p><p>這一局<b>先不管這個限制</b>：每回合三軍都能各下一道令，用來熟悉操作，或和「主將親率」對照。</p><p>玩的時候可以想一想：真正的主將做不到這樣指揮，他要靠什麼讓三軍照他的意思作戰？</p>` : `<h2>你是主將，不是從天上看的玩家</h2><p>${CMD_WHY}</p><p>所以這個遊戲<b>故意不讓你每回合同時指揮三軍</b>：</p><ul class="rep">${CMD_LIST[c] || CMD_LIST.lead}</ul><p>這不是遊戲的缺陷，而是古代主將的真實處境。也因為這樣，戰前的部署、陣形和事先交代好的方案才那麼重要。</p><p class="sub">第 1 回合是開戰前的部署，三軍都能下令。整局另有一次「舉旝」，可以再同時指揮三軍。${c === "lead" ? "主將要換到別軍，得花一回合在路上。" : ""}</p>`;
+  var cmdCard = (c, btns = "") => `<div class="card"><h3>指揮方式：${CMDN[c]}</h3><div class="why"><p>${CMD_WHY}</p>${c === "free" ? "<p>這一局先不管這個限制：每回合三軍都能各下一道令。</p>" : `<p>所以你每回合不能同時指揮三軍：</p><ul class="rep">${CMD_LIST[c]}</ul>`}</div>${btns}</div>`;
+  var mapKinds = (map) => ["hill", "mud", "wood"].filter((k) => Object.values(map && map.cells || {}).includes(k));
+  var mapCard = (map, btns = "") => {
+    const ks = mapKinds(map), H2 = TERR_SHORT();
+    return `<div class="card"><h3>這一局的地形${ks.length ? "" : "：平原"}</h3>${ks.length ? `<ul class="rep">${ks.map((k) => `<li>${H2[k]}</li>`).join("")}</ul><p class="sub">地形以戰場中心對稱，雙方條件相同。詳細說明在右上角「規則」。</p>` : '<p class="sub">整片都是平原，沒有地形加減成。</p>'}${btns}</div>`;
+  };
+  var strTxt = (u) => u.type === "car" ? `戰車 ${u.str * 2} 乘` : `步卒 ${u.str * 30} 人・${FORMN[u.form]}`;
+  var board = $("#board");
+  var panel = $("#panel");
+  var bar = $("#bar");
+  var stage = makeStage(board, { flat: params.get("flat") === "1" });
+  window.__stage = stage;
+  var chips = (v) => v ? `<span class="chip">${v.over ? `已結束・共 ${v.round - 1} 回合` : `第 ${v.round}／${v.maxRounds} 回合`}</span><span class="chip">側背得手 <i class="cb">藍 ${v.flank.B}</i>：<i class="cr">紅 ${v.flank.R}</i></span><span class="chip">已潰 <i class="cb">藍 ${v.lost.B}</i>：<i class="cr">紅 ${v.lost.R}</i></span>` : '<span class="chip">布陣中</span>';
+  function toast(msg, color) {
+    const t = $("#toast");
+    t.textContent = msg;
+    t.style.background = color || OK;
+    t.style.display = "block";
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.style.display = "none", 2600);
+  }
+  function setNet(st, msg) {
+    const d = $("#net");
+    d.className = st;
+    d.textContent = st === "ok" ? "● 已連線" : st === "local" ? "● 單機測試" : st === "solo" ? "● 對電腦" : st === "off" ? "● 連線中斷，重連中…" : "● 連線錯誤：" + (msg || "");
+  }
+  function modal(html, closeTxt) {
+    const m = $("#modal");
+    m.innerHTML = `<div class="mcard">${html}<div class="mrow"><button class="btn go" data-close="1">${closeTxt || "關閉"}</button></div></div>`;
+    m.hidden = false;
+  }
+  var modalAct = null;
+  function ask(html, cb) {
+    const m = $("#modal");
+    m.innerHTML = `<div class="mcard">${html}</div>`;
+    m.hidden = false;
+    modalAct = cb;
+  }
+  $("#modal").onclick = (e) => {
+    const a = e.target.closest("[data-act]");
+    if (a && modalAct) {
+      const f = modalAct;
+      modalAct = null;
+      $("#modal").hidden = true;
+      f(a.dataset.act);
+      return;
+    }
+    if (e.target.id === "modal" || e.target.closest("[data-close]")) {
+      $("#modal").hidden = true;
+      modalAct = null;
+    }
+  };
+  function memBackend() {
+    const data = {}, subs = {};
+    return {
+      set: (p, v) => {
+        data[p] = v == null ? null : JSON.parse(JSON.stringify(v));
+        (subs[p] || []).slice().forEach((cb) => cb(data[p]));
+        return Promise.resolve();
+      },
+      on: (p, cb) => {
+        (subs[p] ||= []).push(cb);
+        cb(data[p] ?? null);
+      }
+    };
+  }
+  async function makeBackend() {
+    if (SOLO) {
+      setNet("solo");
+      return memBackend();
+    }
+    const cfg = LOCAL ? null : window.FIREBASE_CONFIG;
+    if (cfg) try {
+      const fb = "https://www.gstatic.com/firebasejs/10.12.2/";
+      const { initializeApp } = await import(
+        /* @vite-ignore */
+        fb + "firebase-app.js"
+      );
+      const { getDatabase, ref, onValue, set } = await import(
+        /* @vite-ignore */
+        fb + "firebase-database.js"
+      );
+      const db = getDatabase(initializeApp(cfg));
+      onValue(ref(db, ".info/connected"), (s) => setNet(s.val() ? "ok" : "off"));
+      const P2 = (p) => ref(db, `hong/ZF2_${room}/${p}`);
+      return {
+        set: (p, v) => set(P2(p), v == null ? null : JSON.stringify(v)).catch((e) => setNet("err", e.message)),
+        on: (p, cb) => onValue(P2(p), (s) => cb(parse(s.val())), (e) => setNet("err", e.message))
+      };
+    } catch (e) {
+      setNet("err", "無法載入連線程式");
+      return null;
+    }
+    setNet("local");
+    const mem = {};
+    const store = {
+      get: (k) => {
+        try {
+          return localStorage.getItem(k);
+        } catch (e) {
+          return k in mem ? mem[k] : null;
+        }
+      },
+      set: (k, v) => {
+        try {
+          localStorage.setItem(k, v);
+        } catch (e) {
+          mem[k] = v;
+        }
+      }
+    };
+    let bc = null;
+    try {
+      bc = new BroadcastChannel("zfvs");
+    } catch (e) {
+    }
+    const pre = `zfvs:${room}:`, subs = {};
+    const read = (p) => parse(store.get(pre + p));
+    const fire = (p) => (subs[p] || []).forEach((cb) => cb(read(p)));
+    if (bc) bc.onmessage = (e) => {
+      if (e.data && e.data.room === room) fire(e.data.p);
+    };
+    addEventListener("storage", (e) => {
+      if (e.key && e.key.startsWith(pre)) fire(e.key.slice(pre.length));
+    });
+    return {
+      set: (p, v) => {
+        store.set(pre + p, JSON.stringify(v ?? null));
+        try {
+          bc?.postMessage({ room, p });
+        } catch (e) {
+        }
+        fire(p);
+        return Promise.resolve();
+      },
+      on: (p, cb) => {
+        (subs[p] ||= []).push(cb);
+        cb(read(p));
+      }
+    };
+  }
+  function rulesHtml() {
+    const P2 = P;
+    return `<h2>規則</h2><ul class="rep">
+  <li><b>一句話</b>：正面交戰只能把對方打退；要一舉擊潰一軍，得從<b>側面或背後</b>打（〈兵勢〉「以正合，以奇勝」：用正兵接戰，用奇兵取勝）。</li>
+  <li><b>兵力</b>：雙方相同。戰車 6 乘集中在一軍；步卒 180 人分成 6 隊，分給另外兩軍，各選一種陣形。</li>
+  <li><b>地圖</b>：五行七列的點位。最外側兩行是<b>側翼</b>，開局沒有部隊，用來迂迴。每回合最多走一格。</li>
+  <li><b>地形</b>：每一局的地形可能不同（隨機，或老師選純平原），開戰前就看得到，雙方條件相同。<ul>${Object.values(TERR_HELP()).map((t) => `<li>${t}</li>`).join("")}</ul>兩軍同時走進同一點而遭遇時，高地不加成（雙方都還沒站穩）；戰車走進泥淖遭遇，一樣減半。</li>
+  <li><b>為什麼有指揮限制</b>：${CMD_WHY}所以這個遊戲故意不讓你每回合同時指揮三軍（這一局的指揮方式：<b>${CMDN[CUR_CMD]}</b>）。</li>
+  ${CUR_CMD === "lead" ? `<li><b>主將親率＋一面旗</b>：主將所在的一軍，每回合都能直接下令；另外只有一面旗，可以再單獨指揮一軍。命令有前進、斜進、轉向、攻擊、後撤、向左後或右後退、變陣、固守。第一回合是開戰前部署，三軍各下一道。</li>
+  <li><b>方案</b>：給一軍下令時，順便交代它之後沒有命令時要<b>繼續前進</b>還是<b>守在原地</b>。管不到的那一軍就照方案行動，直到你下次再指揮它。</li>
+  <li><b>金鼓</b>：棋子尖端的三角形是面向。<b>擊鼓</b>：沒接到命令的各軍照自己的方案行動（繼續前進的，照面向前進一格，前面有敵軍就攻擊）。<b>鳴金</b>：沒接到命令的各軍都先停住一回合。</li>
+  <li><b>主將換軍</b>：主將可以換到另一軍，但要花一回合在路上，那一回合沒有人親率，只剩一面旗。主將所在的一軍被擊潰，下一回合主將轉移到還在的一軍，同樣沒有人親率。對方看不到你的主將在哪一軍。</li>` : `<li><b>面向</b>：棋子尖端的三角形是面向。<b>擊鼓</b>：沒被旗指到的各軍照面向前進一格，前面有敵軍就攻擊。<b>鳴金</b>：沒被旗指到的各軍停在原地。</li>
+  <li>${CUR_CMD === "free" ? "<b>自由指揮</b>：每回合三軍都可以各下一道令" : "<b>一面旗</b>：每回合只能單獨給一軍下一道令"}（前進、斜進、轉向、攻擊、後撤、向左後或右後退、變陣、固守）。第一回合是開戰前部署，三軍各下一道。</li>`}
+  <li><b>舉旝</b>（大將旗，音「快」）：整局只有一次。舉旝的那一回合，三軍都可以各下一道旗令（〈左傳〉繻葛之戰「旝動而鼓」：大旗一動，全軍擊鼓進攻）。</li>
+  <li><b>後撤＝佯退</b>：直直往後退一格。對方這一回合如果從<b>正面</b>攻擊它，就會撲空、追進空出來的那一格，並陷入<b>陣亂</b>：下一回合攻擊 ×${P2.disAtk}、防守 ×${P2.disDef}（《孫子・軍爭》「佯北勿從」：敵人假裝敗退，不要追）。佯退騙不了從側面、背後來的攻擊；陣亂中的部隊後撤，也騙不了人。</li>
+  <li><b>攻擊</b>：只能打前後左右相鄰的敵軍，留在原地打。打在對方<b>側面 ×${P2.side}</b>、<b>背後 ×${P2.rear}</b>（看對方的面向；鉤行側面不吃虧）。好幾軍打同一個目標，攻擊力相加。</li>
+  <li><b>兵種與陣形</b>：戰車衝非方陣的步卒 ×${P2.carVsLoose}、撞方陣 ×${P2.carVsSquare}；方陣防守 ×${P2.squareDef}；錐行攻擊 ×${P2.coneAtk}、防守 ×${P2.coneDef}；橫陣攻擊 ×${P2.lineAtk}。</li>
+  <li><b>戰果</b>（攻擊力 ÷ 防守力）：1 倍以上，守方折損並後撤一格；不到 1 倍，攻方吃虧。<b>2 倍以上而且有人從側面或背後打，守方被擊潰</b>；全部從正面打，最多只折損一半。</li>
+  <li><b>後撤</b>一律退向自己的後方。那一格出界、是樹林，或被任何部隊佔住，就潰散。</li>
+  <li><b>看得到什麼</b>：敵軍的位置和面向一直看得到；兵種、陣形、兵力要靠近到兩格以內才看得到；看過之後走遠了，名牌會照上次看到的樣子顯示，後面加「？」（例如「戰車 4 乘？」）。第 ${P2.scoutRound} 回合起，斥候回報對方戰車在哪一軍。對方的命令看不到，雙方同時下令。</li>
+  <li><b>勝負</b>：先被擊潰兩軍的一方輸。打滿回合，比<b>側背得手</b>的次數（從側面或背後打、而且打贏）；一樣多再比剩餘兵力（要多 15% 以上），否則平手。</li></ul>`;
+  }
+  function qrBlock(list = [["red", "紅軍"], ["blue", "藍軍"], ["screen", "投影畫面"]]) {
+    const web = /^https?:$/.test(location.protocol) || !window.ZF_ONLINE;
+    const base = web ? location.origin + location.pathname : window.ZF_ONLINE, url = (r) => `${base}?role=${r}&room=${room}${web ? LQ : ""}`;
+    const qr = (t) => {
+      try {
+        const q = qrcode(0, "M");
+        q.addData(t);
+        q.make();
+        return q.createSvgTag({ cellSize: 3, margin: 1, scalable: true });
+      } catch (e) {
+        return '<div class="sub">（條碼元件沒有載入，請用下面的網址）</div>';
+      }
+    };
+    return `<div class="qr">${list.map(([r, n]) => `<div><b class="${r === "red" ? "tR" : r === "blue" ? "tB" : ""}">${n}</b>${qr(url(r))}<a href="${url(r)}" target="_blank">${esc(url(r))}</a></div>`).join("")}</div>`;
+  }
+  function reportHtml(log, me) {
+    if (!log) return "";
+    const items = log.battles.map((b) => {
+      let side = null;
+      if (b.type === "attack" || b.type === "meet" && b.atk) side = ["destroy", "half", "push"].includes(b.result) ? b.atk[0].id[0] : b.def[0];
+      const cls = side === "B" ? "rb" : side === "R" ? "rr" : "rn";
+      return `<li class="${cls}"><b>${esc(b.text.head)}</b>${b.flank ? ` <span class="fl">側背得手</span>` : ""}${b.text.calc ? `<details><summary>看算法</summary>${esc(b.text.calc)}</details>` : ""}</li>`;
+    });
+    for (const n of log.notes) {
+      if (n.t === "hui") items.unshift(`<li class="${n.side === "B" ? "rb" : "rr"}"><b>${n.side === "B" ? "藍軍" : "紅軍"}舉旝：這一回合三軍同時聽旗令</b>（整局只有一次）</li>`);
+      if (n.t === "lured") items.push(`<li class="${n.by[0] === "B" ? "rb" : "rr"}"><b>${uname(n.id)}攻擊${uname(n.by)}：${uname(n.by)}佯退，${uname(n.id)}撲空、追上來，陷入陣亂</b> <span class="fl">誘敵成功</span><details><summary>陣亂的影響</summary>下一回合，${uname(n.id)}攻擊 ×${P.disAtk}、防守 ×${P.disDef}。</details></li>`);
+    }
+    let mine = "";
+    for (const n of log.notes) if ((n.t === "genmove" || n.t === "genlost") && (!me || n.side === (SK[me] || me))) {
+      const who = me ? "主將" : SIDE[n.side] + "主將";
+      items.push(`<li class="rn"><b>${n.t === "genlost" ? who + "所在的一軍被擊潰：下一回合要轉移到別軍，沒有人親率" : n.from ? who + "動身前往" + NM2[n.to] + "：這一回合在路上，沒有人親率" : who + "轉移到" + NM2[n.to] + "：這一回合在路上，沒有人親率"}</b></li>`);
+    }
+    if (me && log.orders) {
+      const sk = SK[me] || me, KN = { adv: "前進", diagL: "左斜進", diagR: "右斜進", left: "向左轉、前進", right: "向右轉、前進", back: "後撤", backL: "向左後退", backR: "向右後退", turnL: "原地左轉", turnR: "原地右轉", turnB: "原地後轉", hold: "固守原地", form: "變陣" };
+      const rows = ["L", "M", "R"].filter((n2) => log.orders[sk + n2]).map((n2) => {
+        const o = log.orders[sk + n2];
+        return `${NM2[n2]}${o.via === "gen" ? "主將親率「" + KN[o.k] + "」" : o.flag ? "旗令「" + KN[o.k] + "」" : o.via === "plan" ? o.k === "adv" ? "照方案前進" : "照方案固守" : o.via === "gong" ? "鳴金停住" : o.k === "adv" ? "照鼓前進" : "照金不動"}`;
+      });
+      if (rows.length) mine = `<p class="sub">我方這一回合下的令：${rows.join("；")}。</p>`;
+    }
+    for (const n of log.notes) if (n.t === "wood" && (!me || n.id[0] === (SK[me] || me))) items.push(`<li class="rn"><b>${uname(n.id)}前面是樹林，進不去，停在原地</b></li>`);
+    for (const n of log.notes) if (n.t === "routed") items.push(`<li class="${n.id[0] === "B" ? "rr" : "rb"}"><b>${uname(n.id)}要後撤，但退路被堵住：潰散</b></li>`);
+    return `<div class="card"><h3>第 ${log.round} 回合戰報</h3>${mine}${items.length ? `<ul class="rep battle">${items.join("")}</ul>` : '<div class="sub">這一回合沒有交戰。</div>'}</div>`;
+  }
+  function overText(v) {
+    const o = v.over;
+    if (!o) return "";
+    const w = o.winner ? o.winner === "B" ? "藍軍" : "紅軍" : null, f = v.flank, tot = (s) => ["L", "M", "R"].reduce((a, n) => a + (v.units[s + n].str || 0), 0);
+    if (o.by === "rout") return w ? `${w}勝：先擊潰對方兩軍。` : "和局：同一回合雙方都被擊潰兩軍。";
+    if (o.by === "flank") return `${w}勝：打滿回合，側背得手藍軍 ${f.B} 次、紅軍 ${f.R} 次。`;
+    if (o.by === "strength") return `${w}勝：打滿回合，側背得手次數相同（${f.B}：${f.R}），剩餘兵力藍軍 ${tot("B")}、紅軍 ${tot("R")}。`;
+    return `和局：打滿回合，側背得手次數相同（${f.B}：${f.R}），剩餘兵力也相近。`;
+  }
+  var setupTxt = (st) => (st.gen && CUR_CMD === "lead" ? `主將在${NM3[st.gen]}；` : "") + ["L", "M", "R"].map((n) => `${NM3[n]}：${st.car === n ? "戰車 6 乘" : `步卒 ${st.inf[n].n * 30} 人・${FORMN[st.inf[n].form]}`}`).join("；");
+  function finalHtml(fin) {
+    const v = fullView(fin.S), keys = [];
+    for (const log of fin.logs) for (const b of log.battles) {
+      if (b.flank) keys.push(`<li><b>第 ${log.round} 回合</b>　${esc(b.text.head)}<br><span class="sub">${esc(b.text.calc)}</span></li>`);
+    }
+    for (const log of fin.logs) for (const n of log.notes) if (n.t === "routed") keys.push(`<li><b>第 ${log.round} 回合</b>　${uname(n.id)}退路被堵住，潰散。</li>`);
+    return `<div class="card win"><h2>${esc(overText(v))}</h2>
+    <div class="sub">側背得手：藍軍 ${v.flank.B} 次、紅軍 ${v.flank.R} 次。被擊潰：藍軍 ${v.lost.B} 軍、紅軍 ${v.lost.R} 軍。</div></div>
+  <div class="card"><h3>關鍵回合：誰從側面、背後得手</h3>${keys.length ? `<ul class="rep">${keys.join("")}</ul>` : '<div class="sub">這一局沒有人從側面或背後得手：雙方都在正面硬碰。</div>'}
+    <p class="quote">「凡戰者，以正合，以奇勝。」（《孫子・兵勢》）<br><span class="sub">白話：作戰都是用正兵和敵人接戰，用奇兵取勝。</span></p></div>
+  <div class="card"><h3>你們的打法像哪一場仗</h3>${["B", "R"].map((s) => {
+      const y = styleOf(fin, s);
+      return `<div class="style ${s === "B" ? "sb" : "sr"}"><p>${tag(s)}　<b class="big2">${y.name}</b>　像：${y.like}</p><p>${esc(y.why)}</p>
+    <p class="quote">「${y.quote}」（${y.src}）<br><span class="sub">白話：${y.plain}</span></p>${y.west ? `<p class="sub">西方對照：${y.west}</p>` : ""}</div>`;
+    }).join("")}</div>
+  <div class="card"><h3>雙方布陣</h3><p>${tag("blue")}　${setupTxt(fin.setups.blue)}</p><p>${tag("red")}　${setupTxt(fin.setups.red)}</p></div>
+  <div class="card"><h3>討論</h3><ul class="rep"><li>這一局第一次側背得手是哪一回合？被打的一方，在前一回合看得出來嗎？</li><li>每回合只有一面旗。你們把旗用在進攻，還是用在應付對方的迂迴？</li><li>正面的部隊沒有擊潰任何人，它的作用是什麼？</li><li>對方後退的時候，你們怎麼判斷是真退還是佯退？唯一的一次舉旝，用在什麼時機？</li></ul></div>
+  <details class="card"><summary><b>逐回合戰報</b></summary>${fin.logs.map((l) => reportHtml(l)).join("")}</details>`;
+  }
+  function home() {
+    stage.setMap(null);
+    bar.innerHTML = '<b>陣法・紅藍對戰</b><span class="chip">試玩版</span>';
+    stage.draw({ units: Object.values(newGame({ car: "R", inf: { L: { n: 3, form: "錐" }, M: { n: 3, form: "方" } } }, { car: "L", inf: { R: { n: 3, form: "橫" }, M: { n: 3, form: "方" } } }).units).map((u) => ({ ...u, type: null, str: null })) });
+    panel.innerHTML = `<div class="card"><h2>陣法・紅藍對戰</h2>
+    <p>兩軍對陣，各有左、中、右三軍，雙方同時、秘密下令。古代戰場沒有無線電：主將只能直接指揮自己所在的<b>一軍</b>，再用<b>一面旗</b>指揮另一軍，第三軍照事先交代的方案行動。正面打得退、打不垮，要從側面或背後才能擊潰。</p>
+    <h3>一個人先試玩（對電腦）</h3>
+    <div class="row"><button class="btn bB" data-solo="blue">我當藍軍</button><button class="btn bR" data-solo="red">我當紅軍</button></div>
+    ${ART ? '<p class="sub">這一頁是單機試玩版。兩隊各用一台裝置連線的版本，要放在課程網站上才能用。</p>' : `
+    <h3>課堂連線</h3>
+    <div class="row"><button class="btn go" data-new="1">老師：開新房間</button></div>
+    <p class="sub">同學請掃老師畫面上的條碼。也可以輸入房號加入：</p>
+    <div class="row"><input id="hroom" placeholder="房號" maxlength="8"><button class="btn bB" data-join="blue">加入藍軍</button><button class="btn bR" data-join="red">加入紅軍</button></div>`}
+    <div class="row"><button class="btn" data-rules="1">看規則</button></div></div>`;
+    panel.onclick = (e) => {
+      const t = e.target.closest("button");
+      if (!t) return;
+      if (t.dataset.solo) {
+        SOLO = t.dataset.solo;
+        role = SOLO;
+        room = "SOLO";
+        boot();
+      } else if (t.dataset.new) location.search = "?role=ref" + LQ;
+      else if (t.dataset.join) {
+        const c = $("#hroom").value.trim().toUpperCase();
+        if (!c) {
+          $("#hroom").focus();
+          return toast("請先輸入房號", OR);
+        }
+        location.search = `?role=${t.dataset.join}&room=${encodeURIComponent(c)}${LQ}`;
+      } else if (t.dataset.rules) modal(rulesHtml());
+    };
+  }
+  function playerUI(be, side, soloHost) {
+    const me = SK[side], flip = side === "red", epoch = EPOCH;
+    let V = null, ui = null, uiKey = "", setup = null, playedKey = "", playing = false, ctl = null, firstView = true, showRep = true;
+    const base = () => ({ flip, me });
+    const myIds = () => ["L", "M", "R"].map((n) => me + n);
+    function freshUi() {
+      ui = { signal: "drum", flags: {}, sel: null, hui: false, genMove: null };
+    }
+    const cmdOf = () => V && (V.v && V.v.cmd || V.cmd) || "lead";
+    // 主將這一回合親率哪一軍（換軍途中、或所在一軍剛被擊潰時是 null）
+    const genNow = () => cmdOf() === "lead" && V.v && V.v.gen && !ui.genMove ? V.v.gen.at : null;
+    const freeAll = () => V.v.round === 1 || ui.hui || cmdOf() === "free";
+    const dfltPlan = (k) => ["adv", "diagL", "diagR", "left", "right"].includes(k) ? "adv" : "hold";
+    const PLN = { adv: "繼續前進", hold: "守在原地" };
+    const HOW = () => ({ gen: "親率", flag: cmdOf() === "free" ? "下令" : "旗令", plan: "方案", drum: "照鼓", gong: cmdOf() === "lead" ? "鳴金" : "照金" });
+    function header() {
+      const v = V && V.v;
+      bar.innerHTML = `<b class="${side === "blue" ? "tB" : "tR"}">${SN[side]}</b>${chips(v)}
+      <span class="sp"></span><button class="btn sm" data-rules="1">規則</button>${SOLO ? '<button class="btn sm" data-home="1">重來</button>' : ""}`;
+    }
+    function intents() {
+      const S = V.v, out = {};
+      for (const id of myIds()) {
+        const u = S.units[id];
+        if (!u.alive) continue;
+        const lead = cmdOf() === "lead";
+        const f = ui.flags[u.nm], k = f ? f.k : ui.signal === "drum" && !(lead && u.plan === "hold") ? "adv" : "hold";
+        const o = optionsFor(S, id).find((z) => z.k === k && (k !== "form" || z.form === f.form));
+        out[id] = { k, flag: !!f, via: f ? u.nm === genNow() ? "gen" : "flag" : ui.signal === "gong" ? "gong" : lead ? "plan" : "drum", plan: f ? f.plan || dfltPlan(f.k) : u.plan, o: o || { k, t: "hold", blocked: k !== "hold" } };
+      }
+      // 兩軍要走到同一點時，和規則一樣：旗令優先，另一軍留在原地
+      const seen = {};
+      for (const id of Object.keys(out).sort((a, b) => out[b].flag - out[a].flag || "MLR".indexOf(a[1]) - "MLR".indexOf(b[1]))) {
+        const o = out[id].o;
+        if (o.t !== "move") continue;
+        const kk = o.x + "," + o.y;
+        if (seen[kk]) out[id].o = { k: out[id].k, t: "hold", blocked: true, by: seen[kk] };
+        else seen[kk] = id;
+      }
+      return out;
+    }
+    function optLabel(o, short, uid) {
+      const S = V.v, K = { adv: "前進", diagL: "左斜進", diagR: "右斜進", left: "向左轉、前進", right: "向右轉、前進", back: "後撤", backL: "向左後退", backR: "向右後退" };
+      if (o.t === "move") return short ? o.k === "back" && o.feint ? "後撤・佯退" : { backL: "左後退", backR: "右後退", left: "左轉前進", right: "右轉前進" }[o.k] || K[o.k] : o.k === "back" ? o.feint ? "後撤一格＝佯退（對方若從正面攻擊，會撲空、追上來並陷入陣亂）" : "後撤一格（陣亂中，騙不了對方）" : o.k.startsWith("back") ? K[o.k] + "一格（仍面向原來的方向）" : K[o.k] + "一格";
+      if (o.t === "atk") {
+        const m = o.dir === "rear" ? "背後 ×2" : o.dir === "side" ? o.hook ? "側面，但鉤行不吃虧" : "側面 ×1.5" : "正面";
+        const tg = S.units[o.tg], tt = terrAt(S, tg.x, tg.y), au = uid ? S.units[uid] : null, notes = [];
+        if (tt === "hill") notes.push(`它據守高地，守 ×${P.hillDef}`);
+        if (au && au.type === "car" && (tt === "mud" || terrAt(S, au.x, au.y) === "mud")) notes.push(`戰車遇泥淖，攻 ×${P.mudCar}`);
+        return `${o.k === "adv" ? "前進" : o.k === "left" ? "向左轉" : "向右轉"}攻擊${unitName(tg, me)}（打它的${m}${notes.length ? "；" + notes.join("；") : ""}）`;
+      }
+      if (o.t === "turn") return { turnL: "原地向左轉", turnR: "原地向右轉", turnB: "原地向後轉" }[o.k];
+      if (o.t === "form") return `變陣：改成${FORMN[o.form]}（這一回合不移動）`;
+      const bu = uid && o.blocked && !o.by ? S.units[uid] : null;
+      if (bu && terrAt(S, bu.x + bu.face[0], bu.y + bu.face[1]) === "wood") return "前面是樹林，進不去，留在原地（要動就舉旗斜進或轉向）";
+      return o.blocked ? o.by ? `和${NM3[o.by[1]]}搶同一點，讓它先走，留在原地` : "前面過不去，留在原地" : "固守原地";
+    }
+    function draw() {
+      if (playing) return;
+      if (!V || !V.v) {
+        const st = setup, units2 = [];
+        ["L", "M", "R"].forEach((n) => {
+          const x = side === "blue" ? { L: 1, M: 2, R: 3 }[n] : { L: 3, M: 2, R: 1 }[n];
+          const car = st.car === n;
+          units2.push({ id: me + n, side: me, nm: n, x, y: side === "blue" ? 1 : 5, face: FWD[me], type: car ? "car" : "inf", str: car ? 3 : st.inf[n].n, form: car ? null : st.inf[n].form });
+        });
+        ["L", "M", "R"].forEach((n) => {
+          const e = enemyOf(me), x = e === "B" ? { L: 1, M: 2, R: 3 }[n] : { L: 3, M: 2, R: 1 }[n];
+          units2.push({ id: e + n, side: e, nm: n, x, y: e === "B" ? 1 : 5, face: FWD[e], type: null, str: null });
+        });
+        stage.draw({ ...base(), units: units2 });
+        return;
+      }
+      const S = V.v, units = Object.values(V.phase === "over" && V.fin ? V.fin.S.units : S.units).filter((u) => u.alive), o = { ...base(), units, arrows: [], marks: [], opts: [] };
+      if (V.phase === "play") {
+        const sent = !!V.myOrd, it = sent ? null : intents();
+        const src = sent ? intentsOf(V.myOrd) : it;
+        // 每一軍的名牌下都寫出這一回合會怎麼動：「旗」是旗令，「鼓」「金」是照金鼓
+        const gid = S.gen && S.gen.at ? me + S.gen.at : null;
+        units.forEach((u, i) => {
+          if (u.id === gid) units[i] = { ...u, gen: true };
+        });
+        for (const id of Object.keys(src)) {
+          const u = S.units[id], x = src[id], how = HOW()[x.via], mcol = x.flag ? OK : "#7a6a3a";
+          if (x.o.t === "move") {
+            o.arrows.push({ from: [u.x, u.y], to: [x.o.x, x.o.y], col: side === "blue" ? BLUE : RED, w: x.flag ? 10 : 6, op: x.flag ? 1 : 0.55, s0: 44, e0: 20, ring: true });
+            o.marks.push({ id, text: how + "：" + optLabel(x.o, true), col: mcol });
+          } else if (x.o.t === "atk") {
+            o.arrows.push({ from: [u.x, u.y], to: [x.o.x, x.o.y], col: OR, w: x.flag ? 10 : 7, s0: 44, e0: 50 });
+            o.marks.push({ id, text: how + "：攻擊", col: x.flag ? OK : OR });
+          } else if (x.o.t === "turn") o.marks.push({ id, text: "旗：" + { turnL: "原地左轉", turnR: "原地右轉", turnB: "原地後轉" }[x.k], col: OK });
+          else if (x.o.t === "form") o.marks.push({ id, text: "旗：變" + FORMN[x.o.form], col: OK });
+          else o.marks.push({ id, text: how + "：" + (x.o.blocked ? "過不去" : "固守"), col: mcol });
+          if (x.o.t === "turn") {
+            const uu = units.find((z) => z.id === id);
+            units[units.indexOf(uu)] = { ...uu, face: x.o.face };
+          }
+        }
+        if (!sent && ui.sel) {
+          o.sel = ui.sel;
+          optionsFor(S, ui.sel).forEach((p, i) => {
+            if (p.t === "move" || p.t === "atk") o.opts.push({ ...p, i, label: p.k === "back" && p.feint ? "佯退" : optLabel(p, true) });
+          });
+        }
+      }
+      stage.draw(o);
+    }
+    function setupPanel() {
+      const st = setup, sent = V && V.mySetup && JSON.stringify(V.mySetup) === JSON.stringify(st);
+      const inf = ["L", "M", "R"].filter((n) => n !== st.car);
+      const mapBtns = soloHost && !sent ? `<div class="row"><button class="btn" data-map="random">換一張地圖</button>${mapKinds(V && V.map).length ? '<button class="btn" data-map="plain">改成純平原</button>' : ""}</div>` : "";
+      const cm = cmdOf();
+      const cmdBtns = soloHost && !sent ? `<div class="row">${["lead", "flag", "free"].map((c) => `<button class="btn pick ${cm === c ? "on" : ""}" data-cmd="${c}">${CMDN[c]}${c === "lead" ? "<small>建議</small>" : c === "flag" ? "<small>更嚴格</small>" : "<small>熟悉操作用</small>"}</button>`).join("")}</div>` : "";
+      const genPick = cm === "lead" ? `<h3>主將在哪一軍</h3><div class="row">${["L", "M", "R"].map((n) => `<button class="btn pick ${(st.gen || "M") === n ? "on" : ""}" data-gen="${n}">${NM3[n]}</button>`).join("")}</div>
+      <p class="sub">主將所在的一軍，每回合都能直接下令。對方看不到你的主將在哪一軍。開戰後要換軍，得花一回合在路上。</p>` : "";
+      return `${cmdCard(cm, cmdBtns)}${mapCard(V && V.map, mapBtns)}<div class="card"><h2>秘密布陣</h2><p class="sub">對方只知道你們的總兵力（戰車 6 乘、步卒 180 人），看不到怎麼分配。</p>
+      <h3>戰車 6 乘放在哪一軍</h3><div class="row">${["L", "M", "R"].map((n) => `<button class="btn pick ${st.car === n ? "on" : ""}" data-car="${n}">${NM3[n]}</button>`).join("")}</div>
+      <p class="sub">戰車：衝非方陣的步卒 ×2；撞上方陣只剩一半。</p>
+      ${genPick}
+      ${inf.map((n) => `<h3>${NM3[n]}：步卒 ${st.inf[n].n * 30} 人</h3>
+        <div class="row"><button class="btn rnd" data-dec="${n}">－</button><b class="num">${st.inf[n].n} 隊</b><button class="btn rnd" data-inc="${n}">＋</button><span class="sub">（兩軍合計 6 隊）</span></div>
+        <div class="row">${FORMS.map((f) => `<button class="btn pick ${st.inf[n].form === f ? "on" : ""}" data-form="${n}:${f}">${FORMN[f]}</button>`).join("")}</div>
+        <p class="sub">長：${FORMD[st.inf[n].form][0]}。短：${FORMD[st.inf[n].form][1]}。</p>`).join("")}
+      <div class="row"><button class="btn big ${sent ? "done" : "go"}" data-sendsetup="1">${sent ? "✓ 布陣已送出" : "送出布陣"}</button></div>
+      <p class="sub">${sent ? SOLO ? "開戰中…" : "等老師按「開戰」。開戰前還可以修改，改完要再送出一次。" : "送出後，開戰前仍可修改。"}</p></div>`;
+    }
+    function orderPanel() {
+      const S = V.v, sent = !!V.myOrd, r1 = S.round === 1, it = intents();
+      const sit = [];
+      for (const a of Object.values(S.units)) for (const b of Object.values(S.units)) {
+        if (!a.alive || !b.alive || a.side === b.side || Math.abs(a.x - b.x) + Math.abs(a.y - b.y) !== 1) continue;
+        const d = [a.x - b.x, a.y - b.y], rear = d[0] === -b.face[0] && d[1] === -b.face[1], front = d[0] === b.face[0] && d[1] === b.face[1];
+        if (front || !rear && b.type === "inf" && b.form === "鉤") continue;
+        const w = rear ? "背後（×2）" : "側面（×1.5）";
+        sit.push(b.side === me ? ["warn", `${unitName(a, me)}在${unitName(b, me)}的${w}`] : ["ok", `${unitName(a, me)}在${unitName(b, me)}的${w}`]);
+      }
+      for (const u of Object.values(S.units)) if (u.alive && u.dis) sit.push(u.side === me ? ["warn", `${unitName(u, me)}陣亂：這一回合攻擊 ×${P.disAtk}、防守 ×${P.disDef}，後撤也騙不了對方`] : ["ok", `${unitName(u, me)}陣亂：這一回合它的防守只剩 ×${P.disDef}`]);
+      for (const u of Object.values(S.units)) {
+        if (!u.alive) continue;
+        const tr = terrAt(S, u.x, u.y);
+        if (tr === "hill" && u.side !== me) sit.push(["warn", `${unitName(u, me)}據守高地，防守 ×${P.hillDef}：正面仰攻吃虧`]);
+        if (tr === "mud" && u.side !== me && u.type === "car") sit.push(["ok", `${unitName(u, me)}的戰車陷在泥淖，戰力 ×${P.mudCar}`]);
+      }
+      const known = Object.values(S.units).filter((u) => u.side !== me && u.alive && u.type === "car");
+      if (S.round >= P.scoutRound && known.length) sit.unshift(["ok", `斥候回報：對方的戰車在${unitName(known[0], me)}`]);
+      const scout = sit.length ? `<div class="card sit"><b>戰場態勢</b><ul>${sit.map(([c, t]) => `<li class="${c}"><b>${c === "warn" ? "注意" : t.startsWith("斥候") ? "情報" : "機會"}</b>　${t}</li>`).join("")}</ul>${sit.some((x) => x[0] === "warn" && !x[1].includes("陣亂")) ? '<div class="sub">被貼住側面、背後的部隊，可以舉旗轉向它、攻擊它，或退開。</div>' : ""}</div>` : "";
+      if (sent) {
+        const o = V.myOrd;
+        return `${scout}<div class="card"><div class="row"><button class="btn big done" disabled>✓ 命令已送出</button></div>
+        <p>${o.hui ? "舉旝；" : ""}${o.signal === "drum" ? "擊鼓" : "鳴金"}${(o.flags || []).length ? "；旗令：" + o.flags.map((f) => NM3[f.u]).join("、") : "；沒有舉旗"}。${SOLO ? "" : `${V.sent[OTHER[side]] ? "對方也送出了，" : "對方還在討論，"}等老師結算。`}</p>${planHtml(intentsOf(o), o.signal, "已送出的命令")}
+        <div class="row"><button class="btn" data-cancel="1">收回、重新下令</button></div></div>${showRep && V.last ? reportHtml(V.last.log, me) : ""}`;
+      }
+      const cards = myIds().map((id) => {
+        const u = S.units[id];
+        if (!u.alive) return `<div class="ucard dead"><b>${NM3[u.nm]}</b>　已被擊潰</div>`;
+        const x = it[id], on = ui.sel === id;
+        let h = `<div class="ucard ${on ? "on" : ""}" data-sel="${id}"><div><b>${NM3[u.nm]}</b>${u.nm === genNow() ? '<span class="genb">主將在此</span>' : ""}　${strTxt(u)}${{ hill: `　<span class="okc">在高地上（守 ×${P.hillDef}）</span>`, mud: u.type === "car" ? `　<span style="color:#b3261e;font-weight:700">陷在泥淖（戰力 ×${P.mudCar}）</span>` : "　在泥淖裡（戰車衝進來只剩一半）" }[terrAt(S, u.x, u.y)] || ""}</div>
+        <div class="${x.flag ? "ord flag" : "ord"}">${HOW()[x.via]}：${optLabel(x.o, false, id)}${leaveNote(id, x)}</div>`;
+        if (cmdOf() === "lead") h += x.flag ? `<div class="planrow"><span>之後沒有命令時</span>${["adv", "hold"].map((pl) => `<button class="btn ${x.plan === pl ? "on" : ""}" data-plan="${u.nm}:${pl}">${PLN[pl]}</button>`).join("")}</div>` : `<div class="planrow"><span>它的方案：沒有命令時${PLN[u.plan] || "繼續前進"}</span></div>`;
+        if (on) {
+          const ops = optionsFor(S, id).map((p, i) => ({ ...p, i }));
+          const isOn = (p) => x.flag && p.k === x.k && (p.k !== "form" || p.form === ui.flags[u.nm].form);
+          const bt = (p, txt, cls = "") => `<button class="btn op ${cls} ${isOn(p) ? "on" : ""}" data-op="${p.i}">${txt}</button>`;
+          const grp = (title, list, f) => list.length ? `<div class="opg"><span>${title}</span><div>${list.map(f).join("")}</div></div>` : "";
+          h += `<div class="ops">${ops.filter((p) => p.t === "atk").map((p) => bt(p, optLabel(p, false, id), "atk wide")).join("")}
+          ${grp("移動", ops.filter((p) => p.t === "move"), (p) => bt(p, optLabel(p, true)))}
+          ${ops.some((p) => p.k === "back" && p.feint) ? '<div class="sub">後撤・佯退：對方這一回合若從正面攻擊它，會撲空、追上來並陷入陣亂。</div>' : ""}
+          ${grp("原地轉向", ops.filter((p) => p.t === "turn"), (p) => bt(p, { turnL: "原地左轉", turnR: "原地右轉", turnB: "原地後轉" }[p.k]))}
+          ${grp("變陣", ops.filter((p) => p.t === "form"), (p) => bt(p, FORMN[p.form]))}
+          ${grp("其他", ops.filter((p) => p.t === "hold"), (p) => bt(p, "固守原地"))}
+          ${ui.flags[u.nm] ? `<button class="btn op wide" data-unflag="1">收回這一軍的命令（改照${cmdOf() === "lead" ? "方案" : "金鼓"}行動）</button>` : ""}</div>`;
+        }
+        return h + "</div>";
+      }).join("");
+      const cm = cmdOf(), lead = cm === "lead", g = genNow();
+      let genRow = "";
+      if (lead && S.gen) {
+        const others = ["L", "M", "R"].filter((n) => n !== S.gen.at && S.units[me + n].alive);
+        if (!S.gen.at) {
+          const to = ["M", "L", "R"].find((n) => S.units[me + n].alive);
+          genRow = `<div class="genrow"><b>主將正在轉移</b>：原本所在的一軍已被擊潰，這一回合沒有人親率，只有一面旗。下一回合起，主將親率${to ? NM3[to] : "還在的一軍"}。</div>`;
+        } else if (ui.genMove) genRow = `<div class="genrow"><b>主將動身前往${NM3[ui.genMove]}</b>：這一回合在路上，沒有人親率，只有一面旗。下一回合起親率${NM3[ui.genMove]}。<br><button class="btn" data-gencancel="1">取消，主將留在${NM3[S.gen.at]}</button></div>`;
+        else genRow = `<div class="genrow"><b>主將在${NM3[S.gen.at]}</b>：這一軍可以直接下令，不占用旗。${r1 ? "" : others.map((n) => `<button class="btn" data-genmove="${n}">主將移到${NM3[n]}</button>`).join("")}</div>`;
+      }
+      return `${scout}<div class="card"><h3>${r1 ? "第 1 回合：開戰前部署，三軍各下一道令" : cm === "free" ? `第 ${S.round} 回合：三軍各下一道令` : lead ? `第 ${S.round} 回合：主將親率＋一面旗` : `第 ${S.round} 回合：金鼓＋一面旗`}</h3>
+      <div class="row sig"><button class="btn pick ${ui.signal === "drum" ? "on" : ""}" data-sig="drum">擊鼓<small>${lead ? "沒接到命令的，照方案行動" : "照面向前進"}</small></button><button class="btn pick ${ui.signal === "gong" ? "on" : ""}" data-sig="gong">鳴金<small>${lead ? "沒接到命令的，先停住" : "停在原地"}</small></button></div>
+      ${genRow}
+      ${r1 || cm === "free" ? "" : S.hui[me] ? `<div class="row"><button class="btn pick hui ${ui.hui ? "on" : ""}" data-hui="1">舉旝（整局一次）<small>${ui.hui ? "這一回合三軍都可以下旗令" : "用了，這一回合三軍都可以下旗令"}</small></button></div>` : '<p class="sub">大旗（旝）已經用過了。</p>'}
+      <p class="sub">${r1 || cm === "free" ? "點一軍，替它選一道令；沒選的照金鼓行動。" : lead ? "點一軍下令：主將所在的一軍可以直接指揮，另外再用旗指一軍；剩下的一軍照方案行動。" : "點一軍舉旗，單獨給它下一道令（一回合只能指一軍）；其餘各軍照金鼓行動。"}地圖上的綠圈是可以去的點，橘圈是可以打的敵軍。</p>
+      ${cards}
+      ${planHtml(it, ui.signal, "送出後，這一回合三軍會這樣動")}
+      <div class="row"><button class="btn big go" data-send="1">送出命令</button></div></div>${showRep && V.last ? reportHtml(V.last.log, me) : ""}`;
+    }
+    function render() {
+      header();
+      if (playing) return;
+      if (!V) {
+        panel.innerHTML = '<div class="card">連線中…</div>';
+        return;
+      }
+      if (V.phase === "setup") panel.innerHTML = setupPanel();
+      else if (V.phase === "play") panel.innerHTML = orderPanel();
+      else panel.innerHTML = finalHtml(V.fin) + (SOLO ? '<div class="row"><button class="btn big go" data-home="1">再玩一局</button></div>' : '<p class="sub">等老師重新開局。</p>');
+      draw();
+    }
+    const leaveNote = (id, x) => terrAt(V.v, V.v.units[id].x, V.v.units[id].y) === "hill" && x.o.t === "move" ? '<span class="leave">（會離開高地）</span>' : "";
+    // 每一軍這一回合實際會怎麼動（送出前、送出後共用）
+    function planHtml(it, signal, title) {
+      return `<div class="plan"><b>${title}</b><ul>${myIds().filter((id) => it[id]).map((id) => {
+        const x = it[id];
+        return `<li><b>${NM3[id[1]]}</b>　<span class="how ${x.flag ? "f" : ""}">${HOW()[x.via]}</span>${optLabel(x.o, false, id)}${leaveNote(id, x)}${cmdOf() === "lead" && x.flag ? `<span class="sub">　之後${PLN[x.plan]}</span>` : ""}</li>`;
+      }).join("")}</ul></div>`;
+    }
+    function intentsOf(ord) {
+      const keep = ui;
+      ui = { signal: ord.signal, flags: Object.fromEntries((ord.flags || []).map((f) => [f.u, f])), sel: null, hui: !!ord.hui, genMove: ord.gen || null };
+      const r = intents();
+      ui = keep;
+      return r;
+    }
+    function applyFlag(id, f) {
+      ui.flags[id[1]] = f;
+      ui.sel = null;
+      render();
+      const x = intents()[id];
+      toast(`${NM3[id[1]]}（${HOW()[x.via]}）：${optLabel(x.o, false, id)}`);
+    }
+    function choose(id, p) {
+      const nm = id[1], S = V.v;
+      const f = { u: nm, k: p.k, ...p.k === "form" ? { form: p.form } : {} };
+      const g = genNow(), lead = cmdOf() === "lead";
+      const old = Object.keys(ui.flags).find((n) => n !== nm && n !== g && S.units[me + n].alive);
+      // 一面旗只能指一軍（主將親率的那一軍不占用這面旗）：要換人時一定先問清楚，不悄悄把原來那一軍的旗令換掉
+      if (freeAll() || nm === g || !old) return applyFlag(id, f);
+      const oldId = me + old, cur = intents();
+      const alt = intentsOf({ signal: ui.signal, flags: [...g && ui.flags[g] ? [ui.flags[g]] : [], f], gen: ui.genMove });
+      const sig = lead && ui.signal === "drum" ? "方案" : ui.signal === "drum" ? "擊鼓" : "鳴金";
+      ask(`<h2>一面旗，一回合只能單獨指揮一軍</h2>
+      ${lead ? `<p class="sub">${g ? "主將親率的" + NM3[g] + "不占用這面旗。" : "主將這一回合不在任何一軍，沒有人親率，只有這一面旗。"}</p>` : ""}
+      <p>旗現在指著<b>${NM3[old]}</b>：${optLabel(cur[oldId].o, false, oldId)}。</p>
+      <p>你又要給<b>${NM3[nm]}</b>下令：${optLabel(alt[id].o, false, id)}。兩道旗令不能同時成立，請選一個：</p>
+      <div class="askb">
+        <button class="btn big go" data-act="swap">把旗改給${NM3[nm]}<small>${NM3[old]}就沒有旗令，改照${sig}行動：${optLabel(alt[oldId].o, false, oldId)}${leaveNote(oldId, alt[oldId])}</small></button>
+        ${S.hui[me] ? `<button class="btn big" data-act="hui">舉旝，兩軍都下旗令<small>大旗整局只能用一次；用了，這一回合三軍都可以各下一道令</small></button>` : '<p class="sub">大旗（旝）已經用過了，這一回合只能指一軍。</p>'}
+        <button class="btn big" data-act="keep">不改，旗留在${NM3[old]}<small>${NM3[nm]}照${sig}行動：${optLabel(cur[id].o, false, id)}${leaveNote(id, cur[id])}</small></button>
+      </div>`, (act) => {
+        if (act === "swap") {
+          delete ui.flags[old];
+          applyFlag(id, f);
+        } else if (act === "hui") {
+          ui.hui = true;
+          applyFlag(id, f);
+        } else {
+          ui.sel = null;
+          render();
+        }
+      });
+    }
+    panel.onclick = (e) => {
+      const t = e.target.closest("[data-map],[data-cmd],[data-gen],[data-plan],[data-genmove],[data-gencancel],[data-car],[data-dec],[data-inc],[data-form],[data-sendsetup],[data-sig],[data-hui],[data-sel],[data-op],[data-unflag],[data-send],[data-cancel],[data-home],[data-skip]");
+      if (!t) return;
+      const d = t.dataset;
+      if (d.home) return goHome();
+      if (d.map) {
+        if (soloHost) soloHost.setMap(d.map);
+        return;
+      }
+      if (d.cmd) {
+        if (soloHost) soloHost.setCmd(d.cmd);
+        return;
+      }
+      if (d.plan) {
+        const [n, pl] = d.plan.split(":");
+        if (ui.flags[n]) ui.flags[n] = { ...ui.flags[n], plan: pl };
+        return render();
+      }
+      if (d.gencancel) {
+        ui.genMove = null;
+        return render();
+      }
+      if (d.genmove) {
+        const to = d.genmove, g = V.v.gen.at, non = Object.keys(ui.flags).filter((n) => n !== g);
+        const drop = ui.flags[g] && non.length && !freeAll();
+        return ask(`<h2>主將動身前往${NM3[to]}</h2><p>主將這一回合在路上，<b>沒有人親率</b>，只剩一面旗可以用。下一回合起，改由主將親率${NM3[to]}。</p>${drop ? `<p>這一回合${NM3[g]}和${NM3[non[0]]}都下了令，只能留一道：會留下${NM3[non[0]]}的旗令，${NM3[g]}改照方案行動。</p>` : ""}
+        <div class="askb"><button class="btn big go" data-act="go">確定動身</button><button class="btn big" data-act="no">不動，主將留在${NM3[g]}</button></div>`, (act) => {
+          if (act === "go") {
+            if (drop) delete ui.flags[g];
+            ui.genMove = to;
+          }
+          render();
+        });
+      }
+      if (d.skip) {
+        if (ctl) {
+          ctl.skip = true;
+          ctl.wake && ctl.wake();
+        }
+        return;
+      }
+      if (d.car) {
+        const old = setup.car;
+        if (old !== d.car) {
+          const keep = ["L", "M", "R"].filter((n) => n !== old && n !== d.car)[0];
+          setup = { car: d.car, inf: { [keep]: setup.inf[keep], [old]: setup.inf[d.car] }, gen: setup.gen || "M" };
+        }
+      } else if (d.dec || d.inc) {
+        const n = d.dec || d.inc, o = ["L", "M", "R"].filter((x) => x !== setup.car && x !== n)[0], dv = d.inc ? 1 : -1;
+        if (setup.inf[n].n + dv >= 1 && setup.inf[n].n + dv <= 5) {
+          setup.inf[n].n += dv;
+          setup.inf[o].n -= dv;
+        }
+      } else if (d.gen) {
+        setup.gen = d.gen;
+      } else if (d.form) {
+        const [n, f] = d.form.split(":");
+        setup.inf[n].form = f;
+      } else if (d.sendsetup) {
+        be.set("setup/" + side, { ...setup, game: V.game, t: Date.now() });
+        toast("布陣已送出");
+      } else if (d.sig) ui.signal = d.sig;
+      else if (d.hui) {
+        ui.hui = !ui.hui;
+        if (!ui.hui) {
+          const k = Object.keys(ui.flags).filter((n) => n !== genNow());
+          if (k.length > 1) {
+            for (const n of k.slice(1)) delete ui.flags[n];
+            toast("收回大旗：旗令只保留" + NM3[k[0]], OR);
+          }
+        } else toast("舉旝：這一回合三軍都可以下旗令");
+      } else if (d.op) {
+        const id = t.closest("[data-sel]").dataset.sel;
+        choose(id, optionsFor(V.v, id)[+d.op]);
+        return;
+      } else if (d.unflag) {
+        delete ui.flags[ui.sel[1]];
+        ui.sel = null;
+      } else if (d.sel) {
+        ui.sel = ui.sel === d.sel ? null : d.sel;
+      } else if (d.send) {
+        be.set("ord/" + side, { game: V.game, round: V.v.round, signal: ui.signal, flags: Object.values(ui.flags), hui: ui.hui && Object.keys(ui.flags).filter((n) => n !== genNow()).length > 1, ...ui.genMove ? { gen: ui.genMove } : {}, t: Date.now() });
+        toast("命令已送出");
+        ui.sel = null;
+      } else if (d.cancel) {
+        be.set("ord/" + side, { game: V.game, round: V.v.round, cancel: true, t: Date.now() });
+      }
+      render();
+    };
+    stage.onPick((p) => {
+      if (epoch !== EPOCH || playing || !V || V.phase !== "play" || V.myOrd) return;
+      if (p.opt != null && ui.sel) return choose(ui.sel, optionsFor(V.v, ui.sel)[p.opt]);
+      if (p.unit && p.unit[0] === me) {
+        ui.sel = ui.sel === p.unit ? null : p.unit;
+        render();
+        const c = panel.querySelector(".ucard.on");
+        c && c.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+    });
+    bar.onclick = (e) => {
+      const t = e.target.closest("button");
+      if (!t) return;
+      if (t.dataset.rules) modal(rulesHtml());
+      if (t.dataset.home) goHome();
+    };
+    setup = { car: "R", inf: { L: { n: 3, form: "方" }, M: { n: 3, form: "方" } }, gen: "M" };
+    freshUi();
+    be.on("view/" + side, async (v) => {
+      if (!v || epoch !== EPOCH) return;
+      const newGame2 = !V || v.game !== V.game;
+      V = v;
+      CUR_CMD = cmdOf();
+      if (v.phase === "setup" && !SEEN_INTRO[CUR_CMD]) {
+        // 一開局先講清楚：為什麼不能同時指揮三軍
+        SEEN_INTRO[CUR_CMD] = 1;
+        modal(cmdIntro(CUR_CMD), "知道了，開始布陣");
+      }
+      stage.setMap(v.map);
+      if (newGame2 && v.phase === "setup" && v.mySetup) setup = JSON.parse(JSON.stringify(v.mySetup));
+      const k = v.v ? `${v.game}:${v.v.round}` : `${v.game}:s`;
+      if (k !== uiKey) {
+        uiKey = k;
+        freshUi();
+      }
+      const pk = v.last ? `${v.game}:${v.last.log.round}` : "";
+      if (pk && pk !== playedKey && !firstView) {
+        playedKey = pk;
+        playing = true;
+        ctl = { skip: false };
+        header();
+        panel.innerHTML = `<div class="card"><h3>第 ${v.last.log.round} 回合：雙方同時行動</h3><p class="sub">演出結束後會列出戰報。</p><div class="row"><button class="btn" data-skip="1">略過演出</button></div></div>`;
+        await stage.play(v.last, v.v.units, base(), ctl);
+        if (epoch !== EPOCH) return;
+        playing = false;
+        ctl = null;
+      } else if (pk) playedKey = pk;
+      firstView = false;
+      render();
+    });
+    render();
+  }
+  function refUI(be) {
+    const host = makeHost(be, {});
+    let H = null, master = false, playedKey = "", playing = false, firstView = true;
+    const stat = (s) => {
+      if (H.phase === "setup") return H.setups[s] ? '<span class="okc">✓ 布陣已送出</span>' : "布陣中…";
+      if (H.phase === "play") return H.ords[s] ? '<span class="okc">✓ 已下令</span>' : "討論中…";
+      return "";
+    };
+    const ordTxt = (s, o) => `${o.hui ? "舉旝；" : ""}${o.gen ? "主將移往" + NM3[o.gen] + "；" : ""}${o.signal === "drum" ? "擊鼓" : "鳴金"}${(o.flags || []).map((f) => `；${NM3[f.u]}${H.S && H.S.gen && H.S.gen[SK[s]].at === f.u && !o.gen ? "親率" : "旗令"}「${{ adv: "前進", diagL: "左斜進", diagR: "右斜進", left: "向左", right: "向右", back: "後撤（佯退）", backL: "向左後退", backR: "向右後退", turnL: "向左轉", turnR: "向右轉", turnB: "向後轉", hold: "固守", form: "變" + (FORMN[f.form] || "") }[f.k]}」`).join("")}`;
+    function controls() {
+      const both = H.phase === "setup" ? H.setups.blue && H.setups.red : H.ords.blue && H.ords.red;
+      return `<div class="row">${H.phase === "setup" ? `<button class="btn big ${both ? "go" : ""}" data-a="start" ${both ? "" : "disabled"}>開戰</button>` : H.phase === "play" ? `<button class="btn big ${both ? "go" : ""}" data-a="settle" ${both ? "" : "disabled"}>結算第 ${H.S.round} 回合</button>` : '<button class="btn big go" data-a="reset">重新開局</button>'}</div>
+      <p>${tag("blue")}　${stat("blue")}　　${tag("red")}　${stat("red")}</p>
+      <label class="chk"><input type="checkbox" data-a="auto" ${H.auto ? "checked" : ""}> 雙方都送出後 3 秒自動結算</label>`;
+    }
+    function render() {
+      if (!H) return;
+      bar.innerHTML = `<b>老師主控</b><span class="chip">房號 ${esc(room)}</span>${chips(H.S)}<span class="sp"></span><button class="btn sm" data-rules="1">規則</button>`;
+      document.body.classList.toggle("entry", !master);
+      if (!master) {
+        stage.clear();
+        panel.innerHTML = `<div class="card"><h2>掃條碼加入</h2><p class="sub">這一頁可以投影：不會顯示任何一方的部署。每隊用一台裝置掃自己的條碼。</p>${qrBlock()}</div>
+        <div class="card">${controls()}
+        <div class="row"><button class="btn" data-a="master">進入主控畫面（看得到雙方部署，不要投影）</button></div></div>${cmdCard(H.cmd || "lead")}`;
+        return;
+      }
+      if (playing) return;
+      const last = H.logs.length ? H.logs[H.logs.length - 1] : null;
+      let extra = "";
+      if (H.phase === "setup") extra = `<p><b>指揮方式</b>：${CMDN[H.cmd || "lead"]}</p><div class="row">${["lead", "flag", "free"].map((c) => `<button class="btn pick ${(H.cmd || "lead") === c ? "on" : ""}" data-a="cmd-${c}">${CMDN[c]}${c === "lead" ? "<small>建議</small>" : c === "flag" ? "<small>更嚴格</small>" : "<small>熟悉操作用</small>"}</button>`).join("")}</div><p class="sub">主將親率：主將所在一軍＋一面旗，第三軍照方案。金鼓一旗：只有一面旗，其餘只聽金鼓。自由指揮：三軍每回合都能下令。開戰後不能換。</p><p><b>地形</b>：${mapKinds(H.map).length ? mapKinds(H.map).map((k) => TERRAIN[k].name).join("、") + "（隨機）" : "純平原"}</p><div class="row"><button class="btn" data-a="map-random">換一張地圖</button><button class="btn" data-a="map-plain">純平原</button></div><p class="sub">換地圖後，已送出的布陣仍然有效；同學的畫面會立刻換成新地形，可以請他們再調整。</p><p>${tag("blue")}　${H.setups.blue ? setupTxt(H.setups.blue) : "尚未送出"}</p><p>${tag("red")}　${H.setups.red ? setupTxt(H.setups.red) : "尚未送出"}</p><div class="row"><span>回合上限</span><button class="btn rnd" data-a="max-">－</button><b class="num">${H.maxRounds}</b><button class="btn rnd" data-a="max+">＋</button></div>`;
+      if (H.phase === "play") extra = (H.S.gen ? `<p class="sub">主將位置：${["blue", "red"].map((s) => SN[s] + (H.S.gen[SK[s]].at ? "在" + NM3[H.S.gen[SK[s]].at] : "轉移中")).join("；")}</p>` : "") + ["blue", "red"].map((s) => `<p>${tag(s)}　${H.ords[s] ? esc(ordTxt(s, H.ords[s])) : "尚未下令"}</p>`).join("");
+      panel.innerHTML = `<div class="card">${controls()}${extra}
+      <div class="row"><button class="btn" data-a="bot-blue">電腦代下：藍軍</button><button class="btn" data-a="bot-red">電腦代下：紅軍</button></div>
+      <div class="row"><button class="btn" data-a="entry">回到掃碼頁</button>${H.snaps.length ? '<button class="btn" data-a="undo">回上一回合</button>' : ""}${H.phase !== "over" ? '<button class="btn" data-a="reset">重新開局</button>' : ""}</div></div>
+      ${H.phase === "over" ? finalHtml({ S: H.S, logs: H.logs, setups: H.setups }) : last ? reportHtml(last) : ""}`;
+      if (H.S) {
+        const units = Object.values(H.S.units).filter((u) => u.alive), arrows = [], marks = [];
+        for (const s of ["blue", "red"]) {
+          const o = H.ords[s];
+          if (!o || H.phase !== "play") continue;
+          const fl = Object.fromEntries((o.flags || []).map((f) => [f.u, f]));
+          for (const n of ["L", "M", "R"]) {
+            const id = SK[s] + n, u = H.S.units[id];
+            if (!u.alive) continue;
+            const f = fl[n], k = f ? f.k : o.signal === "drum" ? "adv" : "hold";
+            const p = optionsFor(H.S, id).find((z) => z.k === k && (k !== "form" || z.form === f.form));
+            if (p && (p.t === "move" || p.t === "atk")) arrows.push({ from: [u.x, u.y], to: [p.x, p.y], col: p.t === "atk" ? OR : s === "blue" ? BLUE : RED, w: f ? 9 : 6, op: f ? 1 : 0.55, s0: 44, e0: p.t === "atk" ? 50 : 20 });
+            else if (f) marks.push({ id, text: { turnL: "原地左轉", turnR: "原地右轉", turnB: "原地後轉", hold: "固守", form: "變" + (FORMN[f.form] || "") }[k] || "固守", col: OK });
+          }
+        }
+        stage.draw({ units, arrows, marks });
+      } else stage.draw({ units: [] });
+    }
+    const act = async (a) => {
+      if (a === "start") host.start();
+      else if (a === "settle") host.settle();
+      else if (a === "reset") host.reset();
+      else if (a === "undo") host.undo();
+      else if (a === "master") master = true;
+      else if (a === "entry") master = false;
+      else if (a === "bot-blue") host.bot("blue");
+      else if (a === "bot-red") host.bot("red");
+      else if (a === "map-random") host.setMap("random");
+      else if (a === "map-plain") host.setMap("plain");
+      else if (a && a.startsWith("cmd-")) host.setCmd(a.slice(4));
+      else if (a === "max-") host.setMax(H.maxRounds - 1);
+      else if (a === "max+") host.setMax(H.maxRounds + 1);
+      render();
+    };
+    panel.onclick = (e) => {
+      const t = e.target.closest("[data-a]");
+      if (!t || t.type === "checkbox") return;
+      act(t.dataset.a);
+    };
+    panel.onchange = (e) => {
+      if (e.target.dataset.a === "auto") host.setAuto(e.target.checked);
+    };
+    bar.onclick = (e) => {
+      const t = e.target.closest("button");
+      if (t && t.dataset.rules) modal(rulesHtml());
+    };
+    host.onChange(async (h) => {
+      H = h;
+      CUR_CMD = H.cmd || "lead";
+      stage.setMap(H.map);
+      const last = H.logs.length ? H.logs[H.logs.length - 1] : null, pk = last ? `${H.game}:${last.round}:${H.logs.length}` : "";
+      if (master && pk && pk !== playedKey && !firstView) {
+        playedKey = pk;
+        playing = true;
+        render();
+        await stage.play({ log: last, pre: H.snaps[H.snaps.length - 1].units }, H.S.units, {}, { skip: false });
+        playing = false;
+      } else if (pk) playedKey = pk;
+      firstView = false;
+      render();
+    });
+  }
+  function screenUI(be) {
+    let V = null, playedKey = "", playing = false, firstView = true;
+    document.body.classList.add("screen");
+    function render() {
+      if (!V) {
+        panel.innerHTML = '<div class="card">等老師開房間…</div>';
+        return;
+      }
+      const v = V.v;
+      bar.innerHTML = `<b>投影畫面</b><span class="chip">房號 ${esc(room)}</span>${v ? chips(v) : ""}`;
+      if (playing) return;
+      const st = (s) => V.phase === "setup" ? V.ready[s] ? '<span class="okc">✓ 布陣已送出</span>' : "布陣中…" : V.phase === "play" ? V.sent[s] ? '<span class="okc">✓ 已下令</span>' : "討論中…" : "";
+      panel.innerHTML = V.phase === "over" ? finalHtml(V.fin) : `<div class="card"><h2>${V.phase === "setup" ? "雙方秘密布陣中" : `第 ${v.round} 回合`}</h2><p>${tag("blue")}　${st("blue")}</p><p>${tag("red")}　${st("red")}</p><p class="sub">投影畫面只顯示雙方的位置與面向，不顯示兵種、陣形和命令。</p></div>${V.phase === "setup" ? cmdCard(V.cmd || "lead") : ""}${V.last ? reportHtml(V.last.log) : ""}`;
+      if (v) stage.draw({ units: Object.values(v.units).filter((u) => u.alive) });
+      else stage.draw({ units: [] });
+    }
+    be.on("pub", async (v) => {
+      if (!v) return;
+      V = v;
+      CUR_CMD = v.cmd || "lead";
+      stage.setMap(v.map);
+      const pk = v.last ? `${v.game}:${v.last.log.round}` : "";
+      if (pk && pk !== playedKey && !firstView) {
+        playedKey = pk;
+        playing = true;
+        render();
+        await stage.play(v.last, v.v.units, {}, { skip: false });
+        playing = false;
+      } else if (pk) playedKey = pk;
+      firstView = false;
+      render();
+    });
+    render();
+  }
+  async function boot() {
+    panel.onclick = null;
+    stage.onPick(null);
+    bar.onclick = null;
+    if (!["red", "blue", "ref", "screen"].includes(role)) return home();
+    if (!room) {
+      if (role === "ref") {
+        location.search = `?role=ref&room=${Array.from({ length: 4 }, () => "ABCDEFGHJKLMNPQRSTUVWXYZ"[Math.floor(Math.random() * 24)]).join("")}${LQ}`;
+        return;
+      }
+      return home();
+    }
+    const be = await makeBackend();
+    if (!be) return;
+    if (SOLO) {
+      const other = OTHER[SOLO];
+      const host = makeHost(be, { auto: true, autoStart: true, autoDelay: 400, fresh: true }), epoch = EPOCH;
+      host.onChange((h) => {
+        if (epoch !== EPOCH) return;
+        if (h.phase === "setup" && !h.setups[other]) setTimeout(() => host.bot(other), 0);
+        if (h.phase === "play" && !h.ords[other] && h.ords[SOLO]) setTimeout(() => host.bot(other), 0);
+      });
+      return playerUI(be, SOLO, host);
+    }
+    if (role === "ref") return refUI(be);
+    if (role === "screen") return screenUI(be);
+    playerUI(be, role);
+  }
+  boot();
+})();
+</script>
+</body>
+</html>

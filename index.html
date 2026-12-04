@@ -949,8 +949,10 @@ input[type=checkbox]{width:22px;height:22px}
       s += `<g data-opt="${p.i}" class="opt"><circle cx="${x}" cy="${y}" r="${p.t === "atk" ? 50 : 30}" fill="${col}" fill-opacity="${p.t === "atk" ? 0.12 : 0.22}" stroke="${col}" stroke-width="5" stroke-dasharray="${p.t === "atk" ? "" : "9 6"}"/>${p.t === "atk" ? "" : `<text x="${x}" y="${y + 6}" text-anchor="middle" font-size="16" font-weight="700" fill="${col}">${p.label || ""}</text>`}</g>`;
     }
     for (const b of o.badges || []) {
-      const x = g.px(b.x), y = g.py(b.y) + (b.below ? 92 : 0), w = Math.max(70, b.text.length * 17 + 26);
-      s += `<g><rect x="${x - w / 2}" y="${y - 58}" width="${w}" height="30" rx="15" fill="${b.col}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y - 37}" text-anchor="middle" font-size="17" font-weight="700" fill="#fff">${b.text}</text>${b.sub ? `<text x="${x}" y="${y - 64}" text-anchor="middle" font-size="15" font-weight="700" fill="${OR}" stroke="#fff" stroke-width="3" paint-order="stroke">${b.sub}</text>` : ""}</g>`;
+      // 字多的標示（被某軍擊退）用小一點的字，才不會蓋到隔壁一路
+      const fz = b.text.length > 5 ? 14 : 17;
+      const x = g.px(b.x), y = g.py(b.y) + (b.below ? 92 : b.up ? -33 : 0), w = Math.max(70, b.text.length * fz + (fz < 17 ? 20 : 26));
+      s += `<g><rect x="${x - w / 2}" y="${y - 58}" width="${w}" height="30" rx="15" fill="${b.col}" stroke="#fff" stroke-width="2"/><text x="${x}" y="${y - (fz < 17 ? 38 : 37)}" text-anchor="middle" font-size="${fz}" font-weight="700" fill="#fff">${b.text}</text>${b.sub ? `<text x="${x}" y="${y - 64}" text-anchor="middle" font-size="15" font-weight="700" fill="${OR}" stroke="#fff" stroke-width="3" paint-order="stroke">${b.sub}</text>` : ""}</g>`;
     }
     return s + "</svg>";
   }
@@ -958,7 +960,7 @@ input[type=checkbox]{width:22px;height:22px}
   var tween = (ms, fn, ctl) => new Promise((res) => {
     const t0 = performance.now();
     (function step(now) {
-      const t = ctl && ctl.skip ? 1 : Math.min(1, (now - t0) / ms);
+      const t = ctl && ctl.skip ? 1 : Math.max(0, Math.min(1, (now - t0) / ms));
       fn(t);
       if (t < 1) requestAnimationFrame(step);
       else res();
@@ -973,6 +975,21 @@ input[type=checkbox]{width:22px;height:22px}
     };
   });
   var BADGE = { destroy: "擊潰", half: "折損一半", push: "擊退", repulse: "攻不動", rout: "攻方大敗", tie: "僵持" };
+  // 守方被擠退時，攻方再往前壓這麼多（格）
+  var PUSH_K = 0.14;
+  // 互攻時攻勢被壓住的一軍：也往前衝，只是衝得短
+  var WEAK_K = 0.16;
+  var mainAtk = (b) => b.atk.slice().sort((a, c) => c.pow - a.pow || (a.id < c.id ? -1 : 1))[0].id;
+  var whoName = (id, me) => (me && id[0] === me ? "我" : id[0] === "B" ? "藍" : "紅") + NM[id[1]];
+  // 一場攻擊的標示：擊退要寫出是誰打的；被壓住、側背受襲寫在下面
+  function atkBadges(b, log, me) {
+    const fl = b.type === "attack" ? b.atk.find((a) => a.dir === "rear") || b.atk.find((a) => a.dir === "side") : null;
+    const top = b.type === "attack" && b.result === "push" ? "被" + whoName(mainAtk(b), me) + "擊退" : null;
+    // 攻勢被壓住寫在上面一排（下面是攻方站的地方，會被蓋住）
+    const up = b.type === "attack" && log.notes.some((n) => n.t === "outfought" && n.id === b.def) ? "攻勢被壓住" : null;
+    const low = fl ? fl.dir === "rear" ? "背後受襲 ×2" : fl.mult > 1 ? "側面受襲 ×1.5" : "側面受襲・鉤行擋住" : null;
+    return { top, low, up };
+  }
   async function playRound(el, last, post, base, ctl) {
     const pre = last.pre, log = last.log, ids = Object.keys(pre).filter((id) => pre[id].alive);
     const col = (id) => id[0] === "B" ? BLUE : RED;
@@ -986,12 +1003,16 @@ input[type=checkbox]{width:22px;height:22px}
       if (b.type === "meet") {
         for (const id of b.units) if (mv[id]) mv[id].meet = true;
       }
-      if (b.type === "attack") for (const a of b.atk) lunges.push({ id: a.id, to: [pre[b.def].x, pre[b.def].y], k: 0.3 });
+      if (b.type === "attack") for (const a of b.atk) lunges.push({ id: a.id, to: [pre[b.def].x, pre[b.def].y], k: 0.3, push: !!(rt[b.def] && rt[b.def].retreat) });
       if (b.type === "clash") {
         const [a, c] = b.units;
-        lunges.push({ id: a, to: [pre[c].x, pre[c].y], k: 0.3 }, { id: c, to: [pre[a].x, pre[a].y], k: 0.3 });
+        // 兩軍對撞後會頂住不退：各走到剛好碰上
+        lunges.push({ id: a, to: [pre[c].x, pre[c].y], k: 0.2 }, { id: c, to: [pre[a].x, pre[a].y], k: 0.2 });
       }
     }
+    for (const n of log.notes) if (n.t === "outfought" && pre[n.id] && pre[n.by] && !mv[n.id] && !lunges.find((z) => z.id === n.id)) lunges.push({ id: n.id, to: [pre[n.by].x, pre[n.by].y], k: 0.1 });
+    // 有人被擊退：攻方先頂住，等對方退到位才收兵
+    const anyRt = Object.values(rt).some((m) => m.retreat), hold = anyRt ? 0.55 : 0;
     const face = (id) => post[id] && post[id].alive ? post[id].face : pre[id].face;
     const frame = (t, stage2, extra = {}) => {
       const units = ids.map((id) => {
@@ -1001,27 +1022,38 @@ input[type=checkbox]{width:22px;height:22px}
         const s0 = pre[id].eng ? ENG_SC : 1, s1 = p1 ? p1.eng ? ENG_SC : 1 : s0;
         let ek = mv[id] ? stage2 === 0 ? t : 1 : stage2 === 2 ? t : 0, lk = 1;
         if (stage2 >= 1 && p1) u.eng = p1.eng;
+        const l = mv[id] ? null : lunges.find((z) => z.id === id), same = l && l.to[0] === u.x && l.to[1] === u.y;
+        const lungeAt = (k) => {
+          x = lerp(u.x, l.to[0], k);
+          y = lerp(u.y, l.to[1], k);
+          // 同一點上互攻：兩軍往中間擠
+          if (same) lk = 1 - k;
+        };
         if (stage2 === 0) {
           if (mv[id]) {
             x = lerp(mv[id].from[0], mv[id].to[0], t);
             y = lerp(mv[id].from[1], mv[id].to[1], t);
           }
-          const l = lunges.find((z) => z.id === id);
-          if (l && !mv[id]) {
-            const k = Math.sin(Math.PI * t) * l.k;
-            x = lerp(u.x, l.to[0], k);
-            y = lerp(u.y, l.to[1], k);
-            // 同一點上互攻：兩軍往中間擠
-            if (l.to[0] === u.x && l.to[1] === u.y) lk = 1 - k;
-          }
+          // 衝上去之後頂住，不再自己退回來
+          if (l) lungeAt(Math.sin(Math.PI / 2 * Math.min(1, t * 1.3)) * l.k);
         } else {
           if (mv[id]) {
             x = mv[id].to[0];
             y = mv[id].to[1];
           }
+          if (l) {
+            const top = l.k + (l.push && !same ? PUSH_K : 0);
+            if (stage2 === 1) lungeAt(l.k);
+            else if (t < hold) lungeAt(lerp(l.k, top, t / hold));
+            else lungeAt(top * (1 - (t - hold) / (1 - hold)));
+          }
           if (rt[id] && stage2 === 2) {
-            x = lerp(rt[id].from[0], rt[id].to[0], t);
-            y = lerp(rt[id].from[1], rt[id].to[1], t);
+            // 被擊退的一軍先退（從頂住的位置退起）；順勢進佔的一軍從頂住的位置走進去
+            const m = rt[id], k0 = l ? l.k : 0, sx = l ? lerp(u.x, l.to[0], k0) : m.from[0], sy = l ? lerp(u.y, l.to[1], k0) : m.from[1];
+            const tt = m.retreat ? Math.min(1, t / 0.6) : Math.max(0, (t - hold) / (1 - hold));
+            x = lerp(sx, m.to[0], tt);
+            y = lerp(sy, m.to[1], tt);
+            lk = 1;
           }
           if (post[id] && !post[id].alive) u.alpha = stage2 === 2 ? 1 - t : 1;
           if (stage2 === 2 && post[id] && post[id].alive) {
@@ -1035,7 +1067,10 @@ input[type=checkbox]{width:22px;height:22px}
       el.innerHTML = boardSvg({ ...base, units, ...extra });
     };
     const arrows = [];
-    for (const b of log.battles) if (b.type === "attack") for (const a of b.atk) if (pre[a.id].x !== pre[b.def].x || pre[a.id].y !== pre[b.def].y) arrows.push({ from: [pre[a.id].x, pre[a.id].y], to: [pre[b.def].x, pre[b.def].y], col: OR, w: 8, op: 0.55 });
+    for (const b of log.battles) if (b.type === "attack") for (const a of b.atk) if (pre[a.id].x !== pre[b.def].x || pre[a.id].y !== pre[b.def].y) arrows.push({ from: [pre[a.id].x, pre[a.id].y], to: [pre[b.def].x, pre[b.def].y], col: OR, w: 8, op: 0.55, atk: 1 });
+    // 攻擊的箭頭留到結算演完；被擊退的一軍退到哪裡，另外用虛線標出來
+    const arrows2 = arrows.filter((a) => a.atk);
+    const arrows3 = arrows2.concat(Object.values(rt).filter((m) => m.retreat).map((m) => ({ from: m.from, to: m.to, col: col(m.id), w: 6, op: 0.35, s0: 0, e0: 50 })));
     for (const m of Object.values(mv)) arrows.push({ from: m.from, to: m.to, col: col(m.id), w: 6, op: 0.35, s0: 0, e0: 50 });
     frame(0, 0, { arrows });
     await wait(500, ctl);
@@ -1052,10 +1087,11 @@ input[type=checkbox]{width:22px;height:22px}
         continue;
       }
       const d = pre[b.def], atkSide = b.atk[0].id[0], good = ["destroy", "half", "push"].includes(b.result);
-      const fl = b.type === "attack" ? b.atk.find((a) => a.dir === "rear") || b.atk.find((a) => a.dir === "side") : null;
+      const ab = atkBadges(b, log, base.me);
       const dpos = b.type === "meet" ? { x: b.x, y: b.y } : { x: d.x, y: d.y };
-      badges.push({ ...dpos, text: BADGE[b.result], col: good ? col(atkSide) : col(b.def) });
-      if (fl) badges.push({ ...dpos, below: true, col: OR, text: fl.dir === "rear" ? "背後受襲 ×2" : fl.mult > 1 ? "側面受襲 ×1.5" : "側面受襲・鉤行擋住" });
+      badges.push({ ...dpos, text: ab.top || BADGE[b.result], col: good ? col(atkSide) : col(b.def) });
+      if (ab.low) badges.push({ ...dpos, below: true, col: OR, text: ab.low });
+      if (ab.up) badges.push({ ...dpos, up: true, col: OR, text: ab.up });
     }
     for (const n of log.notes) if (n.t === "lured") {
       const f = log.moves.find((m) => m.id === n.by), g = geom(base.flip), fUp = f ? g.py(f.to[1]) < g.py(n.y) : true;
@@ -1063,10 +1099,10 @@ input[type=checkbox]{width:22px;height:22px}
       if (f) badges.push({ x: f.to[0], y: f.to[1], below: !fUp, text: "佯退", col: col(n.by) });
     }
     if (badges.length) {
-      frame(1, 1, { badges });
+      frame(1, 1, { badges, arrows: arrows2 });
       await wait(badges.some((b) => b.below || b.text.includes("陣亂")) ? 2200 : 1500, ctl);
     }
-    if (Object.keys(rt).length || ids.some((id) => post[id] && !post[id].alive)) await tween(800, (t) => frame(t, 2, { badges }), ctl);
+    if (Object.keys(rt).length || lunges.length || ids.some((id) => post[id] && !post[id].alive)) await tween(anyRt ? 1700 : 900, (t) => frame(t, 2, { badges: badges.filter((b) => !b.up), arrows: arrows3 }), ctl);
   }
 
   // web/scene3d.js
@@ -2080,7 +2116,7 @@ input[type=checkbox]{width:22px;height:22px}
       }
       for (const b of badgeData) {
         const p = project(wx(b.x), 3 + heightAt(wx(b.x), wz(b.y)), wz(b.y));
-        if (p) h += `<div class="z3bad" style="left:${p[0].toFixed(1)}px;top:${(p[1] + (b.below ? 34 : -64)).toFixed(1)}px;background:${b.col}">${b.text}</div>`;
+        if (p) h += `<div class="z3bad" style="left:${p[0].toFixed(1)}px;top:${(p[1] + (b.below ? 34 : b.up ? -98 : -64)).toFixed(1)}px;background:${b.col}">${b.text}</div>`;
       }
       if (h !== drawTags.last) {
         over.innerHTML = h;
@@ -2187,7 +2223,7 @@ input[type=checkbox]{width:22px;height:22px}
         m.scale.set(s, s, 1);
       }
       for (const g of Object.values(G)) {
-        const c = Math.cos(g.yaw), s = Math.sin(g.yaw), jig = g.dis ? 1 : 0;
+        const c = Math.cos(g.yaw), s = Math.sin(g.yaw), jig = g.dis ? 1 : g.shake || 0;
         {
           const fz = -(g.ext[1] - 1.2);
           g.flag.position.set(g.x + fz * s, heightAt(g.x + fz * s, g.z + fz * c), g.z + fz * c);
@@ -2206,13 +2242,13 @@ input[type=checkbox]{width:22px;height:22px}
             car.g.rotation.z = Math.min(0.5, car.fall * 1.2);
             if (car.fall > 3) car.g.visible = false;
           }
-          const lx = car.lx + (jig ? Math.sin(car.lz + 1) * 1.6 : 0), lz = car.lz;
+          const lx = car.lx + jig * Math.sin(car.lz + 1) * 1.6, lz = car.lz;
           car.x = g.x + lx * c + lz * s;
           car.z = g.z - lx * s + lz * c;
           car.g.position.x = car.x;
           car.g.position.z = car.z;
           car.g.position.y = heightAt(car.x, car.z) + (car.fall > 1.5 ? -(car.fall - 1.5) * 2.5 : 0);
-          car.g.rotation.y = g.yaw + (jig ? Math.sin(car.lx) * 0.25 : 0);
+          car.g.rotation.y = g.yaw + jig * Math.sin(car.lx) * 0.25;
           if (g.moving || g.atk) {
             const sp = g.back ? -1 : 1;
             for (const w of car.wheels) w.rotation.x += dt * 5 * sp;
@@ -2234,8 +2270,8 @@ input[type=checkbox]{width:22px;height:22px}
             }
             writeFig(f.i, car.x + f.ox * cy + f.oz * sy, 1.05 * CSCALE + car.g.position.y, car.z - f.ox * sy + f.oz * cy, car.g.rotation.y, FS * 0.82, f);
           } else {
-            const lx = f.lx + (jig ? Math.sin(f.ph * 3) * 1.1 : 0), lz = f.lz + (jig ? Math.cos(f.ph * 5) * 1.1 : 0);
-            writeFig(f.i, g.x + lx * c + lz * s, heightAt(g.x + lx * c + lz * s, g.z - lx * s + lz * c), g.z - lx * s + lz * c, g.yaw + (f.ry || 0) + (jig ? Math.sin(f.ph) * 0.5 : 0), FS, f);
+            const lx = f.lx + jig * Math.sin(f.ph * 3) * 1.1, lz = f.lz + jig * Math.cos(f.ph * 5) * 1.1;
+            writeFig(f.i, g.x + lx * c + lz * s, heightAt(g.x + lx * c + lz * s, g.z - lx * s + lz * c), g.z - lx * s + lz * c, g.yaw + (f.ry || 0) + jig * Math.sin(f.ph) * 0.5, FS, f);
           }
         }
       }
@@ -2256,7 +2292,7 @@ input[type=checkbox]{width:22px;height:22px}
     const tween2 = (ms, fn, ctl) => new Promise((res) => {
       const t0 = performance.now();
       (function step(now) {
-        const t = ctl && ctl.skip ? 1 : Math.min(1, (now - t0) / ms);
+        const t = ctl && ctl.skip ? 1 : Math.max(0, Math.min(1, (now - t0) / ms));
         fn(t);
         if (t < 1) requestAnimationFrame(step);
         else res();
@@ -2320,13 +2356,15 @@ input[type=checkbox]{width:22px;height:22px}
           if (b.type === "meet") {
             for (const id of b.units) if (!mv[id]) lunges[id] = { to: [b.x, b.y], k: 0.4 };
           }
-          if (b.type === "attack") for (const a of b.atk) lunges[a.id] = { to: [pre[b.def].x, pre[b.def].y], k: 0.3 };
+          if (b.type === "attack") for (const a of b.atk) lunges[a.id] = { to: [pre[b.def].x, pre[b.def].y], k: 0.3, push: !!(rt[b.def] && rt[b.def].retreat) };
           if (b.type === "clash") {
             const [a, c] = b.units;
             lunges[a] = { to: [pre[c].x, pre[c].y], k: 0.3 };
             lunges[c] = { to: [pre[a].x, pre[a].y], k: 0.3 };
           }
         }
+        // 互攻時攻勢被壓住的一軍：也往前衝，在中間撞上
+        for (const n of log.notes) if (n.t === "outfought" && pre[n.id] && pre[n.by] && !mv[n.id] && !lunges[n.id]) lunges[n.id] = { to: [pre[n.by].x, pre[n.by].y], k: WEAK_K };
         const arrows = [];
         for (const b of log.battles) if (b.type === "attack") for (const a of b.atk) if (pre[a.id].x !== pre[b.def].x || pre[a.id].y !== pre[b.def].y) arrows.push({ from: [pre[a.id].x, pre[a.id].y], to: [pre[b.def].x, pre[b.def].y], col: 14711552, w: 2.6, s0: 6, e0: 8 });
         for (const m of Object.values(mv)) arrows.push({ from: m.from, to: m.to, col: m.id[0] === "B" ? 4156336 : 13121066, w: 2, op: 0.6, s0: 4, e0: 3 });
@@ -2377,9 +2415,10 @@ input[type=checkbox]{width:22px;height:22px}
             continue;
           }
           const d = pre[b.def], good = ["destroy", "half", "push"].includes(b.result), pos = b.type === "meet" ? { x: b.x, y: b.y } : { x: d.x, y: d.y };
-          badges.push({ ...pos, text: BADGE2[b.result], col: good ? COL[b.atk[0].id[0]] : COL[b.def[0]] });
-          const fl = b.type === "attack" ? b.atk.find((a) => a.dir === "rear") || b.atk.find((a) => a.dir === "side") : null;
-          if (fl) badges.push({ ...pos, below: true, col: OR2, text: fl.dir === "rear" ? "背後受襲 ×2" : fl.mult > 1 ? "側面受襲 ×1.5" : "側面受襲・鉤行擋住" });
+          const ab = atkBadges(b, log, view.me);
+          badges.push({ ...pos, text: ab.top || BADGE2[b.result], col: good ? COL[b.atk[0].id[0]] : COL[b.def[0]] });
+          if (ab.low) badges.push({ ...pos, below: true, col: OR2, text: ab.low });
+          if (ab.up) badges.push({ ...pos, up: true, col: OR2, text: ab.up });
         }
         for (const n of log.notes) if (n.t === "lured") {
           badges.push({ x: n.x, y: n.y, text: "撲空・陣亂", col: OR2 });
@@ -2399,22 +2438,47 @@ input[type=checkbox]{width:22px;height:22px}
             g.alpha = 0.5;
           } else if (p.str != null && g.str != null && p.str < g.str && g.type === p.type) shrink(g, p.str, false);
         }
-        const s2 = {};
-        for (const id of Object.keys(G)) s2[id] = { x: G[id].x, z: G[id].z };
-        await tween2(1500, (t) => {
+        const s2 = {}, anyRt = Object.values(rt).some((m) => m.retreat);
+        for (const id of Object.keys(G)) {
+          const g = G[id], l = !mv[id] && lunges[id], o = pre[id];
+          s2[id] = { x: g.x, z: g.z, px: g.x, pz: g.z };
+          // 守方被擠退時，攻方再往前壓一點
+          if (l && l.push && o && (l.to[0] !== o.x || l.to[1] !== o.y)) {
+            s2[id].px = g.x + (wx(l.to[0]) - wx(o.x)) * PUSH_K;
+            s2[id].pz = g.z + (wz(l.to[1]) - wz(o.y)) * PUSH_K;
+          }
+        }
+        // 被擊退的一軍退到哪裡：多畫一支箭頭
+        badgeData = badges.filter((b) => !b.up);
+        if (anyRt) setArrows(arrows.concat(Object.values(rt).filter((m) => m.retreat).map((m) => ({ from: m.from, to: m.to, col: m.id[0] === "B" ? 4156336 : 13121066, w: 2, op: 0.6, s0: 4, e0: 3 }))));
+        await tween2(anyRt ? 2500 : 1500, (t) => {
           for (const id of Object.keys(G)) {
             const g = G[id], p = post[id];
             if (!p || !p.alive) continue;
-            const eo = engOff(p), e = ease(t), tx = wx(p.x + eo[0]), tz = wz(p.y + eo[1]);
-            if (Math.hypot(tx - s2[id].x, tz - s2[id].z) > 0.2) {
-              g.x = lerp2(s2[id].x, tx, e);
-              g.z = lerp2(s2[id].z, tz, e);
-              g.moving = t < 1;
-              g.back = !(rt[id] && rt[id].advance);
-              g.atk = false;
+            const m = rt[id], s = s2[id], eo = engOff(p), tx = wx(p.x + eo[0]), tz = wz(p.y + eo[1]);
+            if (Math.hypot(tx - s.x, tz - s.z) > 0.2) {
+              // 被擊退的一軍面向敵人先退；其他各軍頂住，等對方退到位才收兵（或順勢進佔）
+              const out = !!(m && m.retreat), hold = anyRt && !out ? 0.55 : 0;
+              if (t < hold) {
+                const e = ease(t / hold);
+                g.x = lerp2(s.x, s.px, e);
+                g.z = lerp2(s.z, s.pz, e);
+                g.moving = s.px !== s.x || s.pz !== s.z;
+                g.back = false;
+              } else {
+                const tt = out && anyRt ? Math.min(1, t / 0.6) : (t - hold) / (1 - hold), e = ease(tt);
+                g.x = lerp2(s.px, tx, e);
+                g.z = lerp2(s.pz, tz, e);
+                g.moving = tt < 1;
+                g.back = !(m && m.advance);
+                g.atk = false;
+                // 退的時候隊形被擠亂，站定再收攏
+                g.shake = out ? Math.sin(Math.PI * tt) * 0.7 : 0;
+              }
             } else if (t > 0.4) g.atk = false;
           }
         }, ctl);
+        for (const id of Object.keys(G)) G[id].shake = 0;
         await wait2(500, ctl);
         badgeData = [];
         playing = false;

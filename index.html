@@ -3448,7 +3448,7 @@ input[type=checkbox]{width:22px;height:22px}
   <li><b>看得到什麼</b>：敵軍的位置和面向一直看得到；兵種、陣形、兵力要靠近到兩格以內才看得到；看過之後走遠了，名牌會照上次看到的樣子顯示，後面加「？」（例如「戰車 4 乘？」）。第 ${P2.scoutRound} 回合起，斥候回報對方戰車在哪一軍。對方的命令看不到，雙方同時下令。</li>
   <li><b>勝負</b>：先被擊潰兩軍的一方輸。打滿回合，比<b>側背得手</b>的次數（從側面或背後打、而且打贏）；一樣多再比剩餘兵力（要多 15% 以上），否則平手。</li></ul>`;
   }
-  function qrBlock(list = [["red", "紅軍"], ["blue", "藍軍"], ["screen", "投影畫面"]]) {
+  function qrBlock(list = [["red", "紅軍"], ["blue", "藍軍"]]) {
     const web = /^https?:$/.test(location.protocol) || !window.ZF_ONLINE;
     const base = web ? location.origin + location.pathname : window.ZF_ONLINE, url = (r) => `${base}?role=${r}&room=${room}${web ? LQ : ""}`;
     const qr = (t) => {
@@ -4162,7 +4162,7 @@ input[type=checkbox]{width:22px;height:22px}
       document.body.classList.toggle("entry", !master);
       if (!master) {
         stage.clear();
-        panel.innerHTML = `<div class="card"><h2>掃條碼加入</h2><p class="sub">這一頁可以投影：不會顯示任何一方的部署。每隊用一台裝置掃自己的條碼。</p>${qrBlock()}</div>
+        panel.innerHTML = `<div class="card"><h2>掃條碼加入</h2><p class="sub">這一頁不會顯示任何一方的部署。紅藍兩隊各用一台裝置掃自己的條碼；兩隊在不同教室時，把條碼下面的網址傳給那一隊也可以。</p>${qrBlock()}</div>
         <div class="card">${controls()}
         <div class="row"><button class="btn" data-a="master">進入主控畫面（看得到雙方部署，不要投影）</button></div></div>${cmdCard(H.cmd || "lead")}`;
         return;

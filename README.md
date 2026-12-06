@@ -5,7 +5,7 @@
 ## 入口
 
 - 首頁（可以一個人對電腦試玩）：https://op06dhans-eng.github.io/20261203-Formation/
-- 老師開房間：在首頁按「老師：開新房間」，畫面會出現紅軍、藍軍、投影畫面三個條碼。
+- 老師開房間：在首頁按「老師：開新房間」，畫面會出現紅軍、藍軍兩個條碼（兩隊可以在不同教室）。
 - 學生：掃自己隊伍的條碼，或在首頁輸入房號加入。
 
 ## 測試用固定房號
@@ -13,7 +13,6 @@
 - 老師：https://op06dhans-eng.github.io/20261203-Formation/?role=ref&room=TEST
 - 藍軍：https://op06dhans-eng.github.io/20261203-Formation/?role=blue&room=TEST
 - 紅軍：https://op06dhans-eng.github.io/20261203-Formation/?role=red&room=TEST
-- 投影：https://op06dhans-eng.github.io/20261203-Formation/?role=screen&room=TEST
 
 ## 指揮方式
 
@@ -29,5 +28,5 @@
 
 ## 檔案
 
-- `index.html`：整個遊戲（規則、平面與立體戰場、電腦對手、老師頁、學生頁、投影頁）。
+- `index.html`：整個遊戲（規則、平面與立體戰場、電腦對手、老師頁、學生頁）。
 - `config.js`：Firebase 連線設定，資料存在 `hong/ZF2_房號`。

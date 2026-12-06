@@ -1316,8 +1316,8 @@ input[type=checkbox]{width:22px;height:22px}
     // 主將：沿用《五兵》的主將造型（獸面鐵盔、鬼面、長盔纓、獸面肩吞、札甲護心鏡、三層披風、長刀與纓穗）
     // 盔纓、裙甲、披風、兵器纓穗跟著陣營換色
     const HCOL = {
-      R: { plume: [0xd23a2b, 0xb8281c, 0xe04a3a], skirt: 0xb8281c, cape: 0xa82a1e, emb: 0x8e1a10, tas: [0xa8221a, 0xc8281c] },
-      B: { plume: [0x2f6fd0, 0x1f55b0, 0x4a8ae0], skirt: 0x1f55b0, cape: 0x1e4a9a, emb: 0x14306a, tas: [0x1a4290, 0x2a62c8] }
+      R: { plume: [0xd23a2b, 0xb8281c, 0xe04a3a], skirt: 0xb8281c, cape: 0xa82a1e, emb: 0x8e1a10, tas: [0xa8221a, 0xc8281c], trim: 0xb8281c },
+      B: { plume: [0x2f6fd0, 0x1f55b0, 0x4a8ae0], skirt: 0x1f55b0, cape: 0x1e4a9a, emb: 0x14306a, tas: [0x1a4290, 0x2a62c8], trim: 0x2a62c8 }
     };
     const HS = 1.28, HDISC = new T.CylinderGeometry(0.15, 0.15, 0.04, 18);
     HDISC.rotateX(Math.PI / 2);
@@ -1344,7 +1344,7 @@ input[type=checkbox]{width:22px;height:22px}
         body.add(g);
         B(0.27, 0.4, 0.3, 0x3a2a20, 0, -0.2, 0, g);
         B(0.26, 0.34, 0.3, 0xd6a94e, 0, -0.5, 0, g);
-        B(0.3, 0.05, 0.32, 0xb8281c, 0, -0.32, 0, g);
+        B(0.3, 0.05, 0.32, C.trim, 0, -0.32, 0, g);
         B(0.29, 0.14, 0.38, 0x1d1712, 0, -0.63, 0.03, g);
         B(0.2, 0.1, 0.12, 0x1d1712, 0, -0.58, 0.25, g);
         return g;
@@ -1372,8 +1372,8 @@ input[type=checkbox]{width:22px;height:22px}
       const mirror = new T.Mesh(HDISC, M(0xf0d890));
       mirror.position.set(0, 0.5, 0.21);
       upper.add(mirror);
-      B(0.08, 0.08, 0.03, 0xb8281c, -0.2, 0.64, 0.21, upper);
-      B(0.08, 0.08, 0.03, 0xb8281c, 0.2, 0.64, 0.21, upper);
+      B(0.08, 0.08, 0.03, C.trim, -0.2, 0.64, 0.21, upper);
+      B(0.08, 0.08, 0.03, C.trim, 0.2, 0.64, 0.21, upper);
       for (const sd of [-1, 1]) {
         const g = new T.Group();
         g.position.set(sd * 0.42, 0.78, 0);
@@ -1434,9 +1434,9 @@ input[type=checkbox]{width:22px;height:22px}
       B(0.16, 0.05, 0.03, 0x3a1a0c, -0.1, 1.17, 0.265, upper, 0, 0, -0.35);
       B(0.16, 0.05, 0.03, 0x3a1a0c, 0.1, 1.17, 0.265, upper, 0, 0, 0.35);
       for (const sd of [-1, 1]) {
-        B(0.12, 0.08, 0.02, 0xb8281c, sd * 0.1, 1.09, 0.262, upper);
+        B(0.12, 0.08, 0.02, C.trim, sd * 0.1, 1.09, 0.262, upper);
         B(0.07, 0.05, 0.02, 0x15100c, sd * 0.1, 1.09, 0.27, upper);
-        B(0.06, 0.08, 0.02, 0xb8281c, sd * 0.17, 0.97, 0.262, upper);
+        B(0.06, 0.08, 0.02, C.trim, sd * 0.17, 0.97, 0.262, upper);
         B(0.04, 0.07, 0.02, 0xfff3d8, sd * 0.08, 0.88, 0.268, upper);
       }
       B(0.08, 0.1, 0.05, 0xa87a2a, 0, 1, 0.27, upper);
@@ -1540,8 +1540,8 @@ input[type=checkbox]{width:22px;height:22px}
     }
     // 主將姿勢：平時刀斜持在身側；演出時舉刀指揮（取自原作的待機與「聚氣」兩個姿勢）
     const HP0 = { ux: 0.06, uy: 0.15, gx: -0.34, gy: 0.32, gz: 0.34, wx: -1.15, wy: -0.2, wz: 0 };
-    const HP1 = { ux: -0.12, uy: 0, gx: 0, gy: 1.08, gz: 0.16, wx: -1.57, wy: 0, wz: 0 };
-    const hV = new T.Vector3(), hQ = new T.Quaternion(), hUp = new T.Vector3(0, 1, 0), hDown = new T.Vector3();
+    const HP1 = { ux: -0.12, uy: 0, gx: 0, gy: 1.08, gz: 0.42, wx: -1.57, wy: 0, wz: 0 };
+    const hV = new T.Vector3(), hV2 = new T.Vector3(), hQ = new T.Quaternion(), hUp = new T.Vector3(0, 1, 0), hDown = new T.Vector3();
     function poseCommander(H, k, t) {
       const p = {};
       for (const key in HP0) p[key] = HP0[key] + (HP1[key] - HP0[key]) * k;
@@ -1562,7 +1562,8 @@ input[type=checkbox]{width:22px;height:22px}
       H.grip.getWorldPosition(hV);
       H.armR.lookAt(hV);
       H.grip.localToWorld(hV.set(0, 0, -0.58));
-      H.armL.lookAt(hV);
+      H.upper.localToWorld(hV2.set(0.62, -0.12, 0.2));
+      H.armL.lookAt(hV2.lerp(hV, k));
       H.grip.getWorldQuaternion(hQ).invert();
       hDown.set(0, -1, 0).applyQuaternion(hQ);
       H.tassel.forEach((ts, ti) => {
@@ -1576,7 +1577,7 @@ input[type=checkbox]{width:22px;height:22px}
         });
       });
     }
-    const leaders = [];
+    const leaders = [], fires = [], flagsS = [];
     for (const [side, z, dir] of [["B", wz(0) + 17, 1], ["R", wz(6) - 17, -1]]) {
       const g = new T.Group();
       g.position.set(0, 0, z);
@@ -1598,14 +1599,154 @@ input[type=checkbox]{width:22px;height:22px}
       g.add(pivot);
       kuai.push({ pivot, base: g.rotation.y });
       leaders.push(commander(side, g));
-      const drum = new T.Mesh(new T.CylinderGeometry(0.9, 0.9, 1.1, 14), LAM(9316890));
-      drum.rotation.x = Math.PI / 2;
-      drum.position.set(-2.2, 3.5, 0);
-      g.add(drum);
-      const skin = new T.Mesh(new T.CylinderGeometry(0.82, 0.82, 1.14, 14), LAM(15128240));
-      skin.rotation.x = Math.PI / 2;
-      skin.position.copy(drum.position);
-      g.add(skin);
+      // 以下是將台上的陳設。Y0＝臺面高度；rot() 用來擺斜的木件
+      const Y0 = 2.61, WOOD = 0x5a3a22, WOOD2 = 0x3f2716, GOLD = 0xd6a94e, BRONZE = 0xa8873a;
+      const rot = (m, rx, ry, rz) => {
+        m.rotation.order = "YXZ";
+        m.rotation.set(rx || 0, ry || 0, rz || 0);
+        return m;
+      };
+      const cyl = (r1, r2, h, c, x, y, z, seg) => {
+        const m = new T.Mesh(new T.CylinderGeometry(r1, r2, h, seg || 12), LAM(c));
+        m.position.set(x, y, z);
+        g.add(m);
+        return m;
+      };
+      // 戰鼓：掛在鼓架上（兩根立柱、上橫樑、下橫檔、斜撐），旁邊靠著一對鼓槌
+      {
+        const dx = -2.3, dz = 0.25, dy = Y0 + 1.72;
+        for (const sx of [-1.14, 1.14]) {
+          block(0.26, 0.18, 2, WOOD2, dx + sx, Y0 + 0.09, dz, g);
+          block(0.2, 2.95, 0.2, WOOD, dx + sx, Y0 + 1.47, dz, g);
+          for (const sz of [-1, 1]) rot(block(0.12, 1.15, 0.12, WOOD, dx + sx, Y0 + 0.55, dz + sz * 0.5, g), sz * 0.72, 0, 0);
+          block(0.3, 0.16, 0.3, GOLD, dx + sx, Y0 + 2.98, dz, g);
+        }
+        block(2.9, 0.2, 0.24, WOOD2, dx, Y0 + 2.82, dz, g);
+        for (const sx of [-1, 1]) rot(block(0.36, 0.14, 0.22, 0xb8281c, dx + sx * 1.52, Y0 + 2.9, dz, g), 0, 0, sx * 0.5);
+        block(2.1, 0.14, 0.14, WOOD, dx, Y0 + 0.42, dz, g);
+        const drum = cyl(0.9, 0.9, 1.1, 0x8e2a1a, dx, dy, dz, 16);
+        drum.rotation.x = Math.PI / 2;
+        const skin = cyl(0.82, 0.82, 1.14, 0xe6d6b0, dx, dy, dz, 16);
+        skin.rotation.x = Math.PI / 2;
+        for (const sz of [-0.42, 0.42]) {
+          const hoop = cyl(0.93, 0.93, 0.08, 0x3a1a10, dx, dy, dz + sz, 16);
+          hoop.rotation.x = Math.PI / 2;
+        }
+        // 鼓身一圈銅釘、兩側吊環
+        for (let i = 0; i < 12; i++) {
+          const a = i / 12 * TAU;
+          for (const sz of [-0.5, 0.5]) block(0.07, 0.07, 0.05, GOLD, dx + Math.cos(a) * 0.86, dy + Math.sin(a) * 0.86, dz + sz, g);
+        }
+        for (const sx of [-1, 1]) {
+          block(0.14, 0.1, 0.1, 0x2a2420, dx + sx * 0.97, dy, dz, g);
+          block(0.05, 1.02, 0.05, 0x2a2420, dx + sx * 0.99, dy + 0.52, dz, g);
+        }
+        for (const k of [0, 1]) {
+          rot(block(0.07, 1, 0.07, 0x7a5230, dx + 1.36 + k * 0.14, Y0 + 0.5, dz + 0.45 + k * 0.12, g), 0.2, 0, -0.14);
+          block(0.15, 0.17, 0.15, 0xb8281c, dx + 1.43 + k * 0.14, Y0 + 1.0, dz + 0.35 + k * 0.12, g);
+        }
+      }
+      // 金（鉦）：鳴金收兵用的銅鐘，掛在小架上，旁邊一支木槌
+      {
+        const bx = 2.45, bz = -0.5;
+        for (const sx of [-0.62, 0.62]) {
+          block(0.22, 0.14, 1.1, WOOD2, bx + sx, Y0 + 0.07, bz, g);
+          block(0.15, 2.2, 0.15, WOOD, bx + sx, Y0 + 1.1, bz, g);
+        }
+        block(1.7, 0.16, 0.2, WOOD2, bx, Y0 + 2.18, bz, g);
+        for (const sx of [-1, 1]) rot(block(0.3, 0.12, 0.18, 0xb8281c, bx + sx * 0.92, Y0 + 2.25, bz, g), 0, 0, sx * 0.5);
+        block(0.06, 0.3, 0.06, 0x2a2420, bx, Y0 + 1.96, bz, g);
+        block(0.2, 0.12, 0.12, GOLD, bx, Y0 + 1.8, bz, g);
+        cyl(0.26, 0.42, 0.78, BRONZE, bx, Y0 + 1.36, bz, 10);
+        cyl(0.44, 0.44, 0.07, GOLD, bx, Y0 + 0.98, bz, 10);
+        cyl(0.3, 0.33, 0.07, GOLD, bx, Y0 + 1.6, bz, 10);
+        rot(block(0.07, 0.8, 0.07, 0x7a5230, bx + 0.88, Y0 + 0.4, bz + 0.35, g), 0.15, 0, -0.12);
+        block(0.2, 0.16, 0.16, WOOD2, bx + 0.93, Y0 + 0.8, bz + 0.29, g);
+      }
+      // 帥案：令箭筒、虎符、竹簡、攤開的地圖
+      {
+        const tz = 2.5, ty = Y0 + 0.62;
+        block(2.3, 0.1, 0.85, 0x5a1a12, 0, ty, tz, g);
+        block(2.36, 0.05, 0.9, GOLD, 0, ty - 0.07, tz, g);
+        for (const sx of [-1, 1]) {
+          block(0.14, 0.58, 0.7, 0x4a140e, sx * 1.0, Y0 + 0.29, tz, g);
+          block(0.3, 0.08, 0.8, 0x4a140e, sx * 1.0, Y0 + 0.04, tz, g);
+        }
+        block(0.95, 0.02, 0.6, 0xe8d8a8, -0.3, ty + 0.06, tz, g);
+        for (const sx of [-1, 1]) cyl(0.05, 0.05, 0.64, 0x6a4a2a, -0.3 + sx * 0.5, ty + 0.1, tz, 8).rotation.x = Math.PI / 2;
+        block(0.3, 0.02, 0.04, 0x8e1a10, -0.42, ty + 0.075, tz - 0.08, g);
+        block(0.04, 0.02, 0.22, 0x1d3560, -0.12, ty + 0.075, tz + 0.1, g);
+        cyl(0.13, 0.11, 0.36, 0x2a1a10, 0.72, ty + 0.23, tz - 0.12, 10);
+        cyl(0.135, 0.135, 0.05, GOLD, 0.72, ty + 0.4, tz - 0.12, 10);
+        for (const [ox, oz, rz] of [[-0.05, 0, 0.12], [0.05, 0.04, -0.1], [0, -0.05, 0.02]]) {
+          rot(block(0.03, 0.5, 0.03, 0x7a5230, 0.72 + ox, ty + 0.55, tz - 0.12 + oz, g), 0, 0, rz);
+          rot(block(0.1, 0.14, 0.02, 0xb8281c, 0.72 + ox - rz * 0.25, ty + 0.78, tz - 0.12 + oz, g), 0, 0, rz);
+        }
+        block(0.26, 0.1, 0.12, GOLD, 0.3, ty + 0.1, tz + 0.2, g);
+        block(0.08, 0.07, 0.1, GOLD, 0.2, ty + 0.18, tz + 0.2, g);
+        for (let i = 0; i < 3; i++) cyl(0.055, 0.055, 0.5, 0xc8b070, 0.75 + i * 0.1, ty + 0.105 + (i === 1 ? 0.09 : 0), tz + 0.24, 8).rotation.x = Math.PI / 2;
+      }
+      // 兵器架：矛、戈、戟
+      {
+        const rk = new T.Group(), rx = 0, rz = 0;
+        rk.position.set(-3.2, 0, -2.05);
+        rk.rotation.y = Math.PI / 2;
+        g.add(rk);
+        block(2, 0.16, 0.5, WOOD2, rx, Y0 + 0.08, rz, rk);
+        for (const sx of [-0.92, 0.92]) block(0.14, 1.9, 0.14, WOOD, rx + sx, Y0 + 0.95, rz, rk);
+        for (const y of [0.9, 1.8]) block(1.98, 0.1, 0.16, WOOD, rx, Y0 + y, rz, rk);
+        [-0.55, 0, 0.55].forEach((ox, i) => {
+          block(0.07, 3.3, 0.07, 0x5a2414, rx + ox, Y0 + 1.75, rz + 0.12, rk);
+          if (i !== 1) {
+            const tip = new T.Mesh(new T.ConeGeometry(0.1, 0.6, 4), LAM(0xdfe3e6));
+            tip.scale.z = 0.4;
+            tip.position.set(rx + ox, Y0 + 3.7, rz + 0.12);
+            rk.add(tip);
+          }
+          if (i >= 1) {
+            block(0.62, 0.12, 0.04, 0xdfe3e6, rx + ox + 0.2, Y0 + 3.2, rz + 0.12, rk);
+            rot(block(0.3, 0.1, 0.04, 0xdfe3e6, rx + ox + 0.52, Y0 + 3.1, rz + 0.12, rk), 0, 0, -0.6);
+          }
+          if (i === 1) block(0.1, 0.2, 0.1, GOLD, rx + ox, Y0 + 3.45, rz + 0.12, rk);
+          block(0.09, 0.12, 0.09, 0xb8281c, rx + ox, Y0 + (i === 1 ? 2.98 : 3.3), rz + 0.12, rk);
+        });
+      }
+      // 五色令旗（青、赤、黃、白、黑）插在旗座上
+      {
+        const fk = new T.Group(), fx = 0, fz = 0;
+        fk.position.set(3.2, 0, -2.05);
+        fk.rotation.y = -Math.PI / 2;
+        g.add(fk);
+        block(2, 0.3, 0.5, WOOD2, fx, Y0 + 0.15, fz, fk);
+        block(2.06, 0.06, 0.56, GOLD, fx, Y0 + 0.3, fz, fk);
+        [0x2e7d5b, 0xc8281c, 0xe0b020, 0xf0ece0, 0x26221f].forEach((c, i) => {
+          const px = fx - 0.8 + i * 0.4, h = 2.5 + (i === 2 ? 0.5 : i % 2 ? 0.2 : 0);
+          block(0.06, h, 0.06, 0x3a2618, px, Y0 + 0.3 + h / 2, fz, fk);
+          block(0.08, 0.1, 0.08, GOLD, px, Y0 + 0.35 + h, fz, fk);
+          const fl = new T.Mesh(new T.PlaneGeometry(0.62, 0.46), new T.MeshLambertMaterial({ color: c, side: T.DoubleSide }));
+          fl.position.set(px, Y0 + h - 0.02, fz + 0.34);
+          fl.rotation.y = Math.PI / 2 + (i - 2) * 0.12;
+          fk.add(fl);
+          flagsS.push({ m: fl, ph: i * 1.3 + (side === "B" ? 0 : 2), ry: fl.rotation.y });
+        });
+      }
+      // 火盆：三足銅盆，裡面有火
+      for (const [bx, bz] of [[-3.05, 2.45], [2.2, 2.55]]) {
+        for (let i = 0; i < 3; i++) {
+          const a = i / 3 * TAU + 0.5;
+          rot(block(0.08, 0.95, 0.08, 0x2a2420, bx + Math.cos(a) * 0.2, Y0 + 0.45, bz + Math.sin(a) * 0.2, g), Math.sin(a) * 0.3, 0, -Math.cos(a) * 0.3);
+        }
+        cyl(0.4, 0.26, 0.3, 0x4a3a2a, bx, Y0 + 1.0, bz, 10);
+        cyl(0.42, 0.42, 0.05, BRONZE, bx, Y0 + 1.16, bz, 10);
+        [[0.3, 0.42, 0xff7a1a, 0], [0.2, 0.62, 0xffb42a, 0.7], [0.1, 0.8, 0xffe27a, 1.9]].forEach(([w, h, c, ph], i) => {
+          const f = new T.Mesh(BOX, new T.MeshBasicMaterial({ color: c }));
+          f.scale.set(w, h, w);
+          f.position.set(bx + (i - 1) * 0.04, Y0 + 1.16 + h / 2, bz);
+          f.rotation.y = i * 0.6;
+          g.add(f);
+          fires.push({ m: f, h, y: Y0 + 1.16, ph: ph + bx });
+        });
+      }
     }
     const geoLeg = new T.BoxGeometry(0.22, 0.74, 0.26);
     geoLeg.translate(0, -0.37, 0);
@@ -2277,6 +2418,13 @@ input[type=checkbox]{width:22px;height:22px}
       clock += dt;
       applyCam();
       for (const k of kuai) k.pivot.rotation.y = cam.yaw - k.base;
+      // 將台：火盆的火跳動、令旗飄動
+      for (const f of fires) {
+        const h = f.h * (1 + 0.22 * Math.sin(clock * 9 + f.ph) + 0.1 * Math.sin(clock * 15.3 + f.ph * 2));
+        f.m.scale.y = h;
+        f.m.position.y = f.y + h / 2;
+      }
+      for (const f of flagsS) f.m.rotation.y = f.ry + Math.sin(clock * 2.4 + f.ph) * 0.16;
       for (const l of leaders) {
         l.k = (l.k || 0) + ((playing ? 0.5 + 0.5 * Math.sin(clock * 5) : 0) - (l.k || 0)) * Math.min(1, dt * 8);
         poseCommander(l, l.k, clock);

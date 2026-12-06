@@ -1814,7 +1814,8 @@ input[type=checkbox]{width:22px;height:22px}
     const geoArm = new T.BoxGeometry(0.17, 0.54, 0.19);
     geoArm.translate(0, -0.27, 0);
     const geoHelm = mergeColored([[new T.BoxGeometry(0.42, 0.32, 0.42), 0], [new T.BoxGeometry(0.4, 0.2, 0.1).translate(0, -0.22, -0.19), 0], [new T.BoxGeometry(0.08, 0.22, 0.3).translate(-0.21, -0.2, -0.02), 0], [new T.BoxGeometry(0.08, 0.22, 0.3).translate(0.21, -0.2, -0.02), 0]]);
-    const geoSpear = mergeColored([[new T.BoxGeometry(0.06, 2.2, 0.06).translate(0, 0.5, 0), 4861984], [new T.BoxGeometry(0.1, 0.32, 0.05).translate(0, 1.72, 0), 14672870]]);
+    const geoSpear = mergeColored([[new T.BoxGeometry(0.06, 2.2, 0.06).translate(0, 0.5, 0), 4861984], [new T.BoxGeometry(0.1, 0.32, 0.05).translate(0, 1.72, 0), 14672870], [new T.BoxGeometry(0.05, 0.1, 0.4).translate(0, 1.44, 0.2), 14672870], [new T.BoxGeometry(0.05, 0.08, 0.14).translate(0, 1.44, -0.09), 14672870], [new T.BoxGeometry(0.09, 0.1, 0.09).translate(0, 1.3, 0), 12068892]]);
+    const geoBow = mergeColored([[new T.BoxGeometry(0.05, 0.3, 0.06), 4861984], [new T.BoxGeometry(0.04, 0.5, 0.05).rotateX(0.4).translate(0, 0.37, -0.1), 4861984], [new T.BoxGeometry(0.04, 0.5, 0.05).rotateX(-0.4).translate(0, -0.37, -0.1), 4861984], [new T.BoxGeometry(0.015, 1.16, 0.015).translate(0, 0, -0.2), 15657120]]);
     const geoShadow = new T.CircleGeometry(0.5, 12);
     geoShadow.rotateX(-Math.PI / 2);
     const geoShield = mergeColored([[new T.BoxGeometry(0.95, 1.35, 0.06), 8007202], [new T.BoxGeometry(0.95, 0.07, 0.09).translate(0, 0.64, 0.01), 13608524], [new T.BoxGeometry(0.95, 0.07, 0.09).translate(0, -0.64, 0.01), 13608524], [new T.BoxGeometry(0.07, 1.35, 0.09).translate(-0.44, 0, 0.01), 13608524], [new T.BoxGeometry(0.07, 1.35, 0.09).translate(0.44, 0, 0.01), 13608524], [new T.BoxGeometry(0.95, 0.05, 0.08).translate(0, 0, 0.01), 13608524], [new T.BoxGeometry(0.05, 1.35, 0.08).translate(0, 0, 0.01), 13608524], [new T.CylinderGeometry(0.2, 0.17, 0.1, 14).rotateX(Math.PI / 2).translate(0, 0, 0.07), 14267996], [new T.CylinderGeometry(0.09, 0.07, 0.08, 10).rotateX(Math.PI / 2).translate(0, 0, 0.14), 3810326], [new T.BoxGeometry(0.07, 0.07, 0.05).translate(-0.3, 0.42, 0.05), 15255664], [new T.BoxGeometry(0.07, 0.07, 0.05).translate(0.3, 0.42, 0.05), 15255664], [new T.BoxGeometry(0.07, 0.07, 0.05).translate(-0.3, -0.42, 0.05), 15255664], [new T.BoxGeometry(0.07, 0.07, 0.05).translate(0.3, -0.42, 0.05), 15255664]]);
@@ -1842,6 +1843,7 @@ input[type=checkbox]{width:22px;height:22px}
     inst("belt", new T.BoxGeometry(0.6, 0.1, 0.38), instMat, 1);
     inst("spear", geoSpear, new T.MeshLambertMaterial({ vertexColors: true }), 1);
     inst("shield", geoShield, new T.MeshLambertMaterial({ vertexColors: true }), 1);
+    inst("bow", geoBow, new T.MeshLambertMaterial({ vertexColors: true }), 1);
     inst("shadow", geoShadow, shadowMat, 1);
     const mU = new T.Matrix4(), mL = new T.Matrix4(), mS = new T.Matrix4(), mT = new T.Matrix4(), eU = new T.Euler(), qU = new T.Quaternion(), vU = new T.Vector3(), sU = new T.Vector3(), cc = new T.Color();
     const setPart = (im, idx, px, py, pz, ang) => {
@@ -1871,32 +1873,206 @@ input[type=checkbox]{width:22px;height:22px}
       set(IM.chest, i, C.chest, j);
       set(IM.belt, i, C.belt, j);
     }
-    function writeFig(i, x, y, z, yaw, s, f) {
-      const tilt = f.fall > 0 ? -Math.min(1.45, f.fall * 3.2) : 0, sink = f.fall > 1.3 ? (f.fall - 1.3) * 1.6 : 0;
-      eU.set(tilt, yaw, 0);
-      qU.setFromEuler(eU);
-      vU.set(x, y - sink, z);
-      sU.setScalar(s);
-      mU.compose(vU, qU, sU);
-      let la = 0, ra = 0, aL = 0, aR = 0;
+    // 小兵的姿勢：poseFig／poseCrew 先算好放在 PZ，writeFig 再寫進各個零件
+    // la、ra 兩腿；aL、aR 兩臂（負的是往前舉）；sp 兵器的仰角（0 直立、π/2 平指前方、null＝豎在身旁）；lean 身體前傾；dy 上下；dz 前後；sd 左右；sh 舉盾
+    const PZ = { la: 0, ra: 0, aL: 0, aR: 0, sp: null, lean: 0, dy: 0, dz: 0, sd: 0, sh: 0, bare: false, bow: false, drop: false };
+    const sstep = (a, b, x) => {
+      const t = Math.max(0, Math.min(1, (x - a) / (b - a)));
+      return t * t * (3 - 2 * t);
+    };
+    // 揮戈：架住 → 舉過頭 → 往前下劈 → 勾回 → 回到架住（每一格是 aR、sp、lean、dz、la、ra）
+    const KF = [[-0.7, 1, 0.05, 0, 0.25, -0.2], [-2.5, -0.25, -0.08, -0.05, 0.1, -0.1], [-1.15, 1.85, 0.32, 0.45, 0.6, -0.45], [-0.9, 1.45, 0.2, 0.25, 0.45, -0.35]];
+    function poseSwing(p, step) {
+      const a = sstep(0, 0.38, p), b = sstep(0.4, 0.5, p), c = sstep(0.56, 0.74, p), e = sstep(0.78, 1, p);
+      const v = (i) => lerp2(lerp2(lerp2(lerp2(KF[0][i], KF[1][i], a), KF[2][i], b), KF[3][i], c), KF[0][i], e);
+      PZ.aR = v(0);
+      PZ.sp = v(1);
+      PZ.lean = v(2);
+      PZ.dz = v(3) * step;
+      PZ.la = v(4) * step;
+      PZ.ra = v(5) * step;
+      PZ.aL = -0.8;
+      PZ.sh = 0.2;
+    }
+    // 架戈頂住：蹲低、盾舉高、戈尖朝前；挨打時往後一頓
+    function poseGuard(t, ph) {
+      const j = Math.pow(Math.max(0, Math.sin(t * 5.3 + ph * 2)), 8);
+      PZ.dy = -0.12;
+      PZ.la = 0.45;
+      PZ.ra = -0.4;
+      PZ.lean = 0.12 - 0.2 * j;
+      PZ.dz = -0.22 * j;
+      PZ.aR = -0.75;
+      PZ.aL = -0.9;
+      PZ.sp = 1.25 + 0.03 * Math.sin(t * 3 + ph);
+      PZ.sh = 1;
+    }
+    function poseFig(g, f, front) {
+      PZ.la = PZ.ra = PZ.aL = PZ.aR = PZ.lean = PZ.dy = PZ.dz = PZ.sd = PZ.sh = 0;
+      PZ.sp = null;
+      PZ.bare = PZ.bow = PZ.drop = false;
+      const t = clock, ph = f.ph;
       if (f.fall > 0) {
-        la = 0.25;
-        ra = -0.25;
-        aL = -2.7;
-        aR = -2.4;
-      } else {
-        if (f.moving) {
-          const w = Math.sin(clock * 9 + f.ph);
-          la = w * 0.7;
-          ra = -w * 0.7;
-          aL = -w * 0.5;
-          aR = w * 0.3;
+        PZ.la = 0.25;
+        PZ.ra = -0.25;
+        PZ.aL = -2.7;
+        PZ.aR = -2.4;
+        PZ.sp = 1;
+        PZ.drop = f.flee > 0;
+        return;
+      }
+      if (f.flee > 0) {
+        if (f.flee < f.fd) return poseGuard(t, ph);
+        // 潰逃：丟下兵器和盾，雙手高舉亂揮，拚命跑
+        const w = Math.sin(t * 14 + ph);
+        PZ.la = 0.95 * w + 0.1;
+        PZ.ra = -0.95 * w + 0.1;
+        PZ.lean = 0.2;
+        PZ.dy = 0.09 * Math.abs(Math.cos(t * 14 + ph));
+        PZ.aL = -2.7 + 0.4 * Math.sin(t * 18 + ph);
+        PZ.aR = -2.7 + 0.4 * Math.sin(t * 18 + ph + 1.6);
+        PZ.drop = true;
+        return;
+      }
+      const fight = g.atk || g.eng && !g.moving;
+      if (fight) {
+        if (front) {
+          // 被戰車撞上的前排：被撞開、掀翻
+          const kn = g.byCar && g.atk ? Math.pow(Math.max(0, Math.sin(t * 1.9 + ph)), 4) : 0;
+          if (kn > 0.04) {
+            PZ.sd = (f.sdn % 2 ? 1 : -1) * 1.3 * kn;
+            PZ.dy = 0.35 * kn;
+            PZ.lean = -0.75 * kn;
+            PZ.dz = -0.5 * kn;
+            PZ.aL = PZ.aR = -2.2 * kn;
+            PZ.sp = 1 - kn;
+            return;
+          }
+          const cyc = t * 0.85 + ph * 0.159, n = Math.floor(cyc), swing = g.atk ? g.def ? (n + f.sdn) % 3 === 0 : (n + f.sdn) % 4 !== 0 : (n + f.sdn) % 4 === 0;
+          if (swing) poseSwing(cyc - n, g.eng ? 0.5 : 1);
+          else poseGuard(t, ph);
+          if (g.moving) {
+            const w = Math.sin(t * 8 + ph);
+            PZ.la += 0.3 * w;
+            PZ.ra -= 0.3 * w;
+          }
+        } else if (g.atk) {
+          // 後排跟著壓上：戈斜舉在前排頭上，腳下一步一步往前擠
+          const w = Math.sin(t * 6 + ph);
+          PZ.sp = 0.75 + 0.08 * Math.sin(t * 3 + ph);
+          PZ.aR = -0.55;
+          PZ.aL = -0.5;
+          PZ.la = 0.25 * w;
+          PZ.ra = -0.25 * w;
+          PZ.dz = 0.12 * Math.sin(t * 2.1 + ph);
+          PZ.lean = 0.06;
         }
-        if (f.atk) {
-          const p = (clock * 1.5 + f.ph) % 1;
-          aR = p < 0.62 ? lerp2(0, 1, p / 0.62) : lerp2(1, -1.5, Math.min(1, (p - 0.62) / 0.14));
+        return;
+      }
+      if (g.moving) {
+        if (g.rush) {
+          // 衝鋒：身體前傾、大步跑，戈放平朝前
+          const w = Math.sin(t * 13 + ph);
+          PZ.la = 0.95 * w;
+          PZ.ra = -0.95 * w;
+          PZ.lean = 0.28;
+          PZ.dy = 0.06 * Math.abs(Math.cos(t * 13 + ph));
+          PZ.aR = -0.9;
+          PZ.aL = -0.7;
+          PZ.sp = 1.5;
+          PZ.sh = 0.3;
+        } else if (g.pushed) {
+          // 被打退：面向敵人，舉著盾、戈尖朝前，一步一步往後退
+          const w = Math.sin(t * 8 + ph);
+          PZ.la = 0.5 * w;
+          PZ.ra = -0.5 * w;
+          PZ.lean = -0.06;
+          PZ.aR = -0.7;
+          PZ.aL = -0.9;
+          PZ.sp = front ? 1.2 : 0.8;
+          PZ.sh = front ? 1 : 0.4;
+        } else {
+          // 行軍：戈斜靠在肩上
+          const w = Math.sin(t * 9 + ph);
+          PZ.la = 0.7 * w;
+          PZ.ra = -0.7 * w;
+          PZ.aL = -0.5 * w;
+          PZ.aR = -0.45;
+          PZ.sp = 0.3 + 0.03 * w;
+        }
+        return;
+      }
+      if (g.def) {
+        if (front) poseGuard(t, ph);
+        else {
+          PZ.sp = 0.75;
+          PZ.aR = -0.55;
+          PZ.aL = -0.5;
         }
       }
+    }
+    // 戰車上的三個人：車左持弓、御者居中拉韁、車右持戟
+    function poseCrew(g, f) {
+      PZ.la = PZ.ra = PZ.aL = PZ.aR = PZ.lean = PZ.dy = PZ.dz = PZ.sd = PZ.sh = 0;
+      PZ.sp = null;
+      PZ.drop = false;
+      PZ.bare = f.role !== "R";
+      PZ.bow = f.role === "L";
+      const t = clock, ph = f.ph, run = g.moving || g.atk;
+      if (f.fall > 0) {
+        PZ.aL = -2.7;
+        PZ.aR = -2.4;
+        PZ.sp = 1;
+        PZ.bow = false;
+        return 0;
+      }
+      if (f.role === "M") {
+        // 御者：雙手往前握韁；衝進去之後往後猛拉
+        const pull = g.atk && !g.moving ? Math.max(0, Math.sin(t * 1.9 + f.car.ph + 2.2)) : 0;
+        PZ.aL = PZ.aR = -1.25 + pull * 0.6 + (run ? Math.sin(t * 12 + ph) * 0.07 : 0);
+        PZ.lean = run ? 0.14 - pull * 0.34 : 0;
+        return 0;
+      }
+      if (f.role === "R") {
+        // 車右：轉向車側，把戟舉過頭往下劈
+        if (g.atk) {
+          const cyc = t * 0.95 + ph * 0.159;
+          poseSwing(cyc - Math.floor(cyc), 0);
+          PZ.sh = 0;
+          PZ.aL = PZ.aR * 0.7;
+          return 0.95;
+        }
+        if (g.moving) {
+          PZ.aR = -0.8;
+          PZ.sp = g.rush ? 1.25 : 0.4;
+          PZ.lean = g.rush ? 0.12 : 0;
+        }
+        return 0;
+      }
+      // 車左：衝鋒和交戰時張弓、放箭
+      if (g.atk || g.rush) {
+        const cyc = t * 0.75 + ph * 0.159, p = cyc - Math.floor(cyc);
+        PZ.aL = -1.5;
+        PZ.aR = p < 0.7 ? lerp2(-1.45, -0.75, sstep(0, 0.7, p)) : lerp2(-0.75, -1.3, sstep(0.7, 0.78, p));
+        PZ.lean = 0.05;
+        return -0.45;
+      }
+      PZ.aL = run ? -0.9 : -0.35;
+      return 0;
+    }
+    function writeFig(i, x, y, z, yaw, s, f) {
+      const tilt = f.fall > 0 ? (f.fwd ? 1 : -1) * Math.min(1.45, f.fall * 3.2) : 0, sink = f.fall > 1.3 ? (f.fall - 1.3) * 1.6 : 0;
+      if (PZ.dz || PZ.sd) {
+        const cy = Math.cos(yaw), sy = Math.sin(yaw);
+        x += (sy * PZ.dz + cy * PZ.sd) * s;
+        z += (cy * PZ.dz - sy * PZ.sd) * s;
+      }
+      eU.set(tilt + PZ.lean, yaw, 0, "YXZ");
+      qU.setFromEuler(eU);
+      vU.set(x, y - sink + PZ.dy * s, z);
+      sU.setScalar(s);
+      mU.compose(vU, qU, sU);
+      const la = PZ.la, ra = PZ.ra, aL = PZ.aL, aR = PZ.aR;
       setPart(IM.legs, i * 2, -0.13, 0.74, 0, la);
       setPart(IM.legs, i * 2 + 1, 0.13, 0.74, 0, ra);
       setPart(IM.torso, i, 0, 1.05, 0, 0);
@@ -1910,35 +2086,45 @@ input[type=checkbox]{width:22px;height:22px}
       setPart(IM.belt, i, 0, 0.78, 0, 0);
       setPart(IM.arms, i * 2, -0.37, 1.32, 0, aL);
       setPart(IM.arms, i * 2 + 1, 0.37, 1.32, 0, aR);
-      if (f.shield && !(f.fall > 0)) {
+      if (f.shield && !(f.fall > 0) && !PZ.drop) {
         mL.makeScale(1, 1, 1.6);
-        mT.makeRotationX(-0.45);
+        mT.makeRotationX(-0.45 + 0.33 * PZ.sh);
         mT.multiply(mL);
-        mT.setPosition(-0.3, 1.12, 0.5);
+        mT.setPosition(-0.3, 1.12 + 0.2 * PZ.sh, 0.5);
         mS.multiplyMatrices(mU, mT);
         IM.shield.setMatrixAt(i, mS);
       } else {
         mS.makeScale(0, 0, 0);
         IM.shield.setMatrixAt(i, mS);
       }
-      if (f.noSpear) {
+      if (f.noSpear || PZ.bare || PZ.drop) {
         mS.makeScale(0, 0, 0);
         IM.spear.setMatrixAt(i, mS);
-      } else if (!f.moving && !f.atk && !(f.fall > 0)) {
+      } else if (PZ.sp == null) {
         mL.makeRotationX(0);
         mL.setPosition(0.44, 0.74, 0.1);
         mS.multiplyMatrices(mU, mL);
         IM.spear.setMatrixAt(i, mS);
       } else {
+        // 兵器握在右手上：手臂轉多少先抵掉，再轉到要的仰角
         mL.makeRotationX(aR);
         mL.setPosition(0.37, 1.32, 0);
-        mT.makeRotationX(1.35 - aR * 0.85);
+        mT.makeRotationX(PZ.sp - aR);
         mT.setPosition(0, -0.48, 0.05);
         mL.multiply(mT);
         mS.multiplyMatrices(mU, mL);
         IM.spear.setMatrixAt(i, mS);
       }
-      if (f.fall > 1.3 || f.onCar) mS.makeScale(0, 0, 0);
+      if (PZ.bow) {
+        mL.makeRotationX(aL);
+        mL.setPosition(-0.37, 1.32, 0);
+        mT.makeRotationX(-aL);
+        mT.setPosition(0, -0.5, 0.06);
+        mL.multiply(mT);
+        mS.multiplyMatrices(mU, mL);
+      } else mS.makeScale(0, 0, 0);
+      IM.bow.setMatrixAt(i, mS);
+      if (f.fall > 1.3 || f.onCar || s <= 0) mS.makeScale(0, 0, 0);
       else {
         mS.makeScale(s, 1, s);
         mS.setPosition(x, y + 0.05, z);
@@ -1975,9 +2161,12 @@ input[type=checkbox]{width:22px;height:22px}
         g.add(w);
         wheels.push(w);
       }
-      const legs = [];
+      const legs = [], horses = [];
+      // 韁繩：從車廂前緣拉到馬頭
+      g.add(new T.Mesh(GC.rein || (GC.rein = mergeColored([[bx(0.035, 0.035, 4.5, -0.4, 1.92, 2.95, -0.075), 2759184], [bx(0.035, 0.035, 4.5, 0.4, 1.92, 2.95, -0.075), 2759184]])), VCMAT));
       for (const hx of [-0.45, 0.45]) {
         const h = new T.Group();
+        horses.push(h);
         h.position.set(hx, 0, 4);
         h.add(new T.Mesh(horseGeo(6965808), VCMAT));
         [[0.2, 0.7], [-0.2, 0.7], [0.2, -0.7], [-0.2, -0.7]].forEach(([x, z]) => {
@@ -1993,7 +2182,7 @@ input[type=checkbox]{width:22px;height:22px}
       sh.scale.set(3.2, 1, 6.5);
       sh.position.set(0, 0.04, 2);
       g.add(sh);
-      return { g, wheels, legs };
+      return { g, wheels, legs, horses, ph: rand(0, 6.28), sg: 0 };
     }
     const G = {};
     const flagTex = {}, padMat = { B: new T.MeshBasicMaterial({ color: 2381478, transparent: true, opacity: 0.2, depthWrite: false }), R: new T.MeshBasicMaterial({ color: 12071463, transparent: true, opacity: 0.2, depthWrite: false }) };
@@ -2031,11 +2220,11 @@ input[type=checkbox]{width:22px;height:22px}
           c.lz = L[k][1];
           c.fall = 0;
           g.cars.push(c);
-          for (const [ox, oz] of [[-0.5, -0.2], [0, 0.15], [0.5, -0.2]]) g.figs.push({ car: c, ox: ox * CSCALE, oz: oz * CSCALE, ph: rand(0, 6), fall: 0, onCar: true, noSpear: ox !== 0.5, shield: false, j: rand(-0.04, 0.04) });
+          for (const [ox, oz] of [[-0.5, -0.2], [0, 0.15], [0.5, -0.2]]) g.figs.push({ car: c, ox: ox * CSCALE, oz: oz * CSCALE, ph: rand(0, 6), fall: 0, onCar: true, role: ox < 0 ? "L" : ox > 0 ? "R" : "M", noSpear: ox !== 0.5, shield: false, j: rand(-0.04, 0.04), sdn: 0 });
         }
       } else {
         const known = u.type === "inf" && es != null && !!ef, n = known ? Math.max(1, Math.round(es * 15)) : 36, L = layout(known ? ef : "?", n);
-        for (let k = 0; k < n; k++) g.figs.push({ lx: L[k][0], lz: L[k][1], ry: L[k][2], ph: rand(0, 6), fall: 0, shield: known, j: rand(-0.04, 0.04) });
+        for (let k = 0; k < n; k++) g.figs.push({ lx: L[k][0], lz: L[k][1], ry: L[k][2], ph: rand(0, 6), fall: 0, shield: known, j: rand(-0.04, 0.04), sdn: k * 7 + Math.floor(rand(0, 12)), yb: 0 });
         g.unknown = !known;
       }
       const ext = g.cars.length ? [10, 12] : [Math.max(...g.figs.map((f) => Math.abs(f.lx))) + 2.2, Math.max(...g.figs.map((f) => Math.abs(f.lz))) + 2.2];
@@ -2066,6 +2255,9 @@ input[type=checkbox]{width:22px;height:22px}
         g.moving = false;
         g.atk = false;
         g.back = false;
+        g.rush = g.def = g.byCar = g.pushed = g.balk = false;
+        g.eng = u.eng || null;
+        g.foeId = u.eng || null;
         g.dis = !!u.dis;
         g.u = u;
         g.gone = false;
@@ -2091,8 +2283,12 @@ input[type=checkbox]{width:22px;height:22px}
         }
       } else {
         const n = Math.max(0, Math.round(str * 15)), live = g.figs.filter((f) => !f.fall);
-        const order = live.map((f, i) => [f, i * 7919 % live.length]).sort((a, b) => a[1] - b[1]).map((z) => z[0]);
-        for (const f of order.slice(n)) f.fall = instant ? 9 : 0.01 + Math.random() * 1e-4;
+const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
+        const order = live.map((f, i) => [f, fd ? -((f.lx * cg + f.lz * sg) * fd[0] + (-f.lx * sg + f.lz * cg) * fd[1]) + rand(0, 8) : i * 7919 % live.length]).sort((a, b) => b[1] - a[1]).map((z) => z[0]);
+        for (const f of order.slice(n)) {
+          f.fall = instant ? 9 : -rand(0.01, 0.5);
+          f.fwd = Math.random() < 0.35;
+        }
       }
       if (instant) {
         g.figs = g.figs.filter((f) => !f.fall);
@@ -2508,42 +2704,90 @@ input[type=checkbox]{width:22px;height:22px}
           g.flag.pad.rotation.z = g.yaw;
           g.flag.pad.visible = !g.gone;
         }
+        // 敵人在哪個方向（跟著對手的位置走）；每個小兵離敵人多近，決定誰是前排
+        const foe = g.foeId && G[g.foeId];
+        g.fd = null;
+        if (foe) {
+          const dx = foe.x - g.x, dz = foe.z - g.z, d = Math.hypot(dx, dz);
+          g.fd = d > 0.5 ? [dx / d, dz / d] : [s, c];
+        }
+        const fd = g.fd, yawF = fd ? Math.atan2(fd[0], fd[1]) : g.yaw, fighting = g.atk || g.def || g.pushed || g.eng && !g.moving;
+        let maxD = -1e9;
+        if (fd && !g.cars.length) for (const f of g.figs) {
+          f.dp = (f.lx * c + f.lz * s) * fd[0] + (-f.lx * s + f.lz * c) * fd[1];
+          if (!f.fall && !f.flee && f.dp > maxD) maxD = f.dp;
+        }
         for (const car of g.cars) {
           if (car.fall) {
             car.fall += dt;
-            car.g.rotation.z = Math.min(0.5, car.fall * 1.2);
+            car.g.rotation.z = Math.min(1.2, car.fall * 1.5);
             if (car.fall > 3) car.g.visible = false;
           }
-          const lx = car.lx + jig * Math.sin(car.lz + 1) * 1.6, lz = car.lz;
+          // 交戰中：一輛一輛輪流衝進去，再被拉回來
+          const want = g.atk && !g.moving && !car.fall ? Math.pow(Math.max(0, Math.sin(clock * 1.9 + car.ph)), 1.5) * (g.balk ? 1.1 : 3.4) : 0;
+          car.sg += (want - car.sg) * Math.min(1, dt * 7);
+          const lx = car.lx + jig * Math.sin(car.lz + 1) * 1.6, lz = car.lz + car.sg;
           car.x = g.x + lx * c + lz * s;
           car.z = g.z - lx * s + lz * c;
           car.g.position.x = car.x;
           car.g.position.z = car.z;
-          car.g.position.y = heightAt(car.x, car.z) + (car.fall > 1.5 ? -(car.fall - 1.5) * 2.5 : 0);
-          car.g.rotation.y = g.yaw + jig * Math.sin(car.lx) * 0.25;
-          if (g.moving || g.atk) {
+          const run = (g.moving || g.atk) && !car.fall, fast = run && (g.rush || g.atk), gp = clock * (fast ? 15 : 10) + car.ph;
+          car.g.position.y = heightAt(car.x, car.z) + (car.fall > 1.5 ? -(car.fall - 1.5) * 2.5 : 0) + (fast ? Math.abs(Math.sin(gp * 0.5)) * 0.07 : 0);
+          car.g.rotation.y = g.yaw + jig * Math.sin(car.lx) * 0.25 + (g.atk && !g.moving ? Math.sin(clock * 1.9 + car.ph + 0.8) * 0.07 : 0);
+          if (run) {
             const sp = g.back ? -1 : 1;
-            for (const w of car.wheels) w.rotation.x += dt * 5 * sp;
+            for (const w of car.wheels) w.rotation.x += dt * (fast ? 10 : 5) * sp;
+            // 馬：前腿、後腿錯開；跑快時整匹馬一縱一縱
             car.legs.forEach((p, k) => {
-              p.rotation.x = Math.sin(clock * 12 + k * 1.7) * 0.6;
+              p.rotation.x = fast ? Math.sin(gp + (k % 4 < 2 ? 0 : 2.6) + (k % 2) * 0.35) * 0.85 + (k % 4 < 2 ? -0.15 : 0.15) : Math.sin(clock * 12 + k * 1.7) * 0.6;
             });
-          } else car.legs.forEach((p) => {
-            p.rotation.x *= 0.85;
-          });
+            const up = g.balk && g.atk && !g.moving ? Math.pow(Math.max(0, Math.sin(clock * 1.9 + car.ph + 0.5)), 2) : 0;
+            car.horses.forEach((h, k) => {
+              h.position.y = (fast ? Math.max(0, Math.sin(gp + k * 0.4)) * 0.2 : 0) + up * 0.45;
+              h.rotation.x = (fast ? Math.sin(gp + k * 0.4 + 0.9) * 0.08 : 0) - up * 0.5;
+            });
+          } else {
+            car.legs.forEach((p) => {
+              p.rotation.x *= 0.85;
+            });
+            car.horses.forEach((h) => {
+              h.position.y *= 0.8;
+              h.rotation.x *= 0.8;
+            });
+          }
         }
         for (const f of g.figs) {
           if (f.fall) f.fall += dt;
-          f.moving = g.moving && !f.onCar;
-          f.atk = g.atk;
+          if (f.flee) f.flee += dt;
           if (f.onCar) {
-            const car = f.car, cy = Math.cos(car.g.rotation.y), sy = Math.sin(car.g.rotation.y);
+            const car = f.car;
             if (!car.g.visible) {
               f.fall = Math.max(f.fall, 2);
             }
-            writeFig(f.i, car.x + f.ox * cy + f.oz * sy, 1.05 * CSCALE + car.g.position.y, car.z - f.ox * sy + f.oz * cy, car.g.rotation.y, FS * 0.82, f);
+            const ya = poseCrew(g, f), cy = Math.cos(car.g.rotation.y), sy = Math.sin(car.g.rotation.y);
+            writeFig(f.i, car.x + f.ox * cy + f.oz * sy, 1.05 * CSCALE + car.g.position.y, car.z - f.ox * sy + f.oz * cy, car.g.rotation.y + ya, FS * 0.82, f);
           } else {
             const lx = f.lx + jig * Math.sin(f.ph * 3) * 1.1, lz = f.lz + jig * Math.cos(f.ph * 5) * 1.1;
-            writeFig(f.i, g.x + lx * c + lz * s, heightAt(g.x + lx * c + lz * s, g.z - lx * s + lz * c), g.z - lx * s + lz * c, g.yaw + (f.ry || 0) + jig * Math.sin(f.ph) * 0.5, FS, f);
+            let px = g.x + lx * c + lz * s, pz = g.z - lx * s + lz * c, yaw = g.yaw + (f.ry || 0) + jig * Math.sin(f.ph) * 0.5, sc = FS;
+            const front = !!fd && maxD - f.dp < 2.7;
+            // 面對敵人的前排轉過去對著敵人（側面、背後挨打時，靠敵人那一側的人倉促轉身）
+            f.yb += ((fighting && front ? 1 : 0) - f.yb) * Math.min(1, dt * 5);
+            if (f.yb > 0.01) yaw += angDiff(yaw, yawF + Math.sin(f.ph * 7) * 0.12) * f.yb;
+            if (f.flee > f.fd) {
+              const run = Math.min(f.flee - f.fd, f.stop || 99);
+              // 跑到一半被追上砍倒的
+              if (f.ft && !f.fall && run >= f.ft) {
+                f.fall = 0.01;
+                f.fwd = true;
+                f.stop = run;
+              }
+              px += f.fdx * f.fv * run;
+              pz += f.fdz * f.fv * run;
+              yaw = Math.atan2(f.fdx, f.fdz);
+              if (!f.fall && run > 1.55) sc = FS * Math.max(0, 1 - (run - 1.55) / 0.35);
+            }
+            poseFig(g, f, front);
+            writeFig(f.i, px, heightAt(px, pz), pz, yaw, sc, f);
           }
         }
       }
@@ -2637,6 +2881,34 @@ input[type=checkbox]{width:22px;height:22px}
         }
         // 互攻時攻勢被壓住的一軍：也往前衝，在中間撞上
         for (const n of log.notes) if (n.t === "outfought" && pre[n.id] && pre[n.by] && !mv[n.id] && !lunges[n.id]) lunges[n.id] = { to: [pre[n.by].x, pre[n.by].y], k: WEAK_K };
+        // 交戰動作：每一軍記住它的對手。攻方對著目標；守方對著主攻的一軍，沒有還手的就架戈頂住
+        const isCar = (id) => !!(G[id] && G[id].cars.length), rushers = {};
+        const foeOf = (id, foe, o) => {
+          if (G[id] && G[foe]) Object.assign(G[id], { foeId: foe }, o || {});
+        };
+        for (const b of log.battles) {
+          if (b.type === "attack") for (const a of b.atk) foeOf(a.id, b.def);
+          if (b.type === "clash") {
+            foeOf(b.units[0], b.units[1], { byCar: isCar(b.units[1]) });
+            foeOf(b.units[1], b.units[0], { byCar: isCar(b.units[0]) });
+          }
+          if (b.type === "meet") {
+            const [a, c] = b.units;
+            foeOf(a, c, { byCar: isCar(c) });
+            foeOf(c, a, { byCar: isCar(a) });
+            rushers[a] = rushers[c] = 1;
+          }
+        }
+        for (const n of log.notes) if (n.t === "outfought") foeOf(n.id, n.by);
+        for (const b of log.battles) if (b.type === "attack" && G[b.def]) {
+          const g = G[b.def], hit = !lunges[b.def] && !mv[b.def];
+          if (hit || !g.foeId) g.foeId = mainAtk(b);
+          g.def = hit;
+          const won = ["push", "half", "destroy"].includes(b.result);
+          g.byCar = g.byCar || won && b.atk.some((a) => isCar(a.id));
+          // 戰車衝不動：馬在戈陣前人立，衝不進去
+          if (!won) for (const a of b.atk) if (isCar(a.id)) G[a.id].balk = true;
+        }
         const arrows = [];
         for (const b of log.battles) if (b.type === "attack") for (const a of b.atk) if (pre[a.id].x !== pre[b.def].x || pre[a.id].y !== pre[b.def].y) arrows.push({ from: [pre[a.id].x, pre[a.id].y], to: [pre[b.def].x, pre[b.def].y], col: 14711552, w: 2.6, s0: 6, e0: 8 });
         for (const m of Object.values(mv)) arrows.push({ from: m.from, to: m.to, col: m.id[0] === "B" ? 4156336 : 13121066, w: 2, op: 0.6, s0: 4, e0: 3 });
@@ -2658,6 +2930,8 @@ input[type=checkbox]{width:22px;height:22px}
               g.x = lerp2(s.x0, wx(m.to[0] + eo[0]), e);
               g.z = lerp2(s.z0, wz(m.to[1] + eo[1]), e);
               g.moving = t < 1;
+              // 兩軍搶同一點：後半段衝上去
+              g.rush = !!rushers[id] && t > 0.45 && t < 1;
               const dx = wx(m.to[0]) - wx(m.from[0]), dz = wz(m.to[1]) - wz(m.from[1]);
               g.back = Math.sin(g.yaw) * dx + Math.cos(g.yaw) * dz < -0.1;
             } else if (l) {
@@ -2665,6 +2939,7 @@ input[type=checkbox]{width:22px;height:22px}
               g.x = lerp2(s.x0, wx(l.to[0]), ease(k) * l.k);
               g.z = lerp2(s.z0, wz(l.to[1]), ease(k) * l.k);
               g.moving = k < 1;
+              g.rush = k < 1;
               g.atk = k >= 1;
             }
           }
@@ -2672,6 +2947,8 @@ input[type=checkbox]{width:22px;height:22px}
         for (const id of Object.keys(G)) {
           const g = G[id];
           g.moving = false;
+          g.rush = false;
+          if (rushers[id]) g.atk = true;
           for (const b of log.battles) if (b.type === "attack" && b.def === id) g.atk = true;
           if (lunges[id]) g.atk = true;
         }
@@ -2704,9 +2981,28 @@ input[type=checkbox]{width:22px;height:22px}
         for (const id of Object.keys(G)) {
           const g = G[id], p = post[id];
           if (!p || !p.alive) {
-            for (const f of g.figs) f.fall = f.fall || 0.01 + Math.random() * 0.4;
-            for (const c of g.cars) c.fall = c.fall || 0.01;
+            // 潰滅：一部分當場倒下，其餘丟下兵器、背向敵人逃跑（有些跑到一半被砍倒）
+            const away = g.fd ? Math.atan2(-g.fd[0], -g.fd[1]) : g.yaw + Math.PI;
+            for (const f of g.figs) {
+              if (f.fall) continue;
+              if (f.onCar) f.fall = 0.01;
+              else if (Math.random() < 0.4) {
+                f.fall = -rand(0.01, 0.6);
+                f.fwd = Math.random() < 0.35;
+              }
+              else {
+                const a = away + rand(-0.75, 0.75);
+                f.flee = 1e-3;
+                f.fd = rand(0, 0.45);
+                f.fdx = Math.sin(a);
+                f.fdz = Math.cos(a);
+                f.fv = rand(5.5, 8.5);
+                f.ft = Math.random() < 0.3 ? rand(0.4, 1.3) : 0;
+              }
+            }
+            for (const c of g.cars) c.fall = c.fall || 0.01 + Math.random() * 0.3;
             g.gone = true;
+            g.atk = g.def = false;
             g.alpha = 0.5;
           } else if (p.str != null && g.str != null && p.str < g.str && g.type === p.type) shrink(g, p.str, false);
         }
@@ -2744,13 +3040,18 @@ input[type=checkbox]{width:22px;height:22px}
                 g.moving = tt < 1;
                 g.back = !(m && m.advance);
                 g.atk = false;
+                g.pushed = out;
+                if (!out) g.def = false;
                 // 退的時候隊形被擠亂，站定再收攏
                 g.shake = out ? Math.sin(Math.PI * tt) * 0.7 : 0;
               }
-            } else if (t > 0.4) g.atk = false;
+            } else if (t > 0.4) g.atk = g.def = false;
           }
         }, ctl);
-        for (const id of Object.keys(G)) G[id].shake = 0;
+        for (const id of Object.keys(G)) {
+          G[id].shake = 0;
+          G[id].pushed = false;
+        }
         await wait2(500, ctl);
         badgeData = [];
         playing = false;

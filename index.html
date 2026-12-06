@@ -165,8 +165,10 @@ input[type=checkbox]{width:22px;height:22px}
     // 兩軍互攻：攻勢較弱的一方雖然被壓住，它的攻擊只要夠力（自己那一份達到 2/3 倍），打贏的一方也要多折這麼多（0＝舊規則：只算強的一方）
     retreatAway: true,
     // 被打退時背向主攻的一軍退；那一格退不了，再退向自己的後方；都不行才潰散（關掉＝舊規則：一律退向自己的後方）
-    chase: true
-    // 攻擊命令可以加「追擊」：把對方打退後，跟著進佔它退出的那一點
+    chase: true,
+    // 追擊：把對方打退後，跟著進佔它退出的那一點
+    chaseAuto: true
+    // 打退就進佔是預設（照金鼓、方案打起來的也一樣）；單獨下的攻擊命令可以交代「打退不追」（chase: false）。關掉＝第 21 版：要另外下追擊令才追
   };
   // 僵持中的兩軍畫在同一點的兩側：各往自己來的方向偏這麼多格
   var ENG_K = [0.34, 0.37];
@@ -490,10 +492,12 @@ input[type=checkbox]{width:22px;height:22px}
           go([b[0] + r[0], b[1] + r[1]], true, false);
         }
         intent[u.id] = it;
-        // 追擊：只有單獨下的攻擊命令能加；同一點上僵持的對手沒有「空出來的那一點」，不算
-        if (f && f.chase && it.t === "atk" && !en && P.chase !== false) {
-          log.orders[u.id].chase = true;
-          chase[u.id] = it.tg;
+        // 追擊：打退就進佔對方退出的那一點（預設）；單獨下的攻擊命令可以交代不追。同一點上僵持的對手沒有「空出來的那一點」，不算
+        if (it.t === "atk" && !en && P.chase !== false) {
+          if (f && typeof f.chase === "boolean" ? f.chase : !!P.chaseAuto) {
+            log.orders[u.id].chase = true;
+            chase[u.id] = it.tg;
+          } else if (P.chaseAuto) log.orders[u.id].stay = true;
         }
       }
     }
@@ -2276,10 +2280,14 @@ input[type=checkbox]{width:22px;height:22px}
     function shrink(g, str, instant) {
       if (g.type === "car") {
         const n = Math.max(0, Math.round(str * 2));
-        const live = g.cars.filter((c) => !c.fall);
+        let live = g.cars.filter((c) => !c.fall);
+        // 折損的是衝在最前面、撞上對方的那幾輛（不是後排）；一輛一輛先後翻倒
+        const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
+        if (fd) live = live.map((c) => [c, (c.lx * cg + c.lz * sg) * fd[0] + (-c.lx * sg + c.lz * cg) * fd[1] + c.sg + rand(0, 2.5)]).sort((a, b) => a[1] - b[1]).map((z) => z[0]);
         for (const c of live.slice(n)) {
-          c.fall = instant ? 9 : 0.01;
-          for (const f of g.figs) if (f.car === c) f.fall = instant ? 9 : 0.01;
+          c.fall = instant ? 9 : -rand(0.01, 0.7);
+          c.roll = Math.random() < 0.5 ? -1 : 1;
+          for (const f of g.figs) if (f.car === c) f.fall = instant ? 9 : c.fall;
         }
       } else {
         const n = Math.max(0, Math.round(str * 15)), live = g.figs.filter((f) => !f.fall);
@@ -2292,8 +2300,17 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       }
       if (instant) {
         g.figs = g.figs.filter((f) => !f.fall);
+        const lost = g.cars.some((c) => c.fall);
         for (const c of g.cars.filter((c2) => c2.fall)) scene.remove(c.g);
         g.cars = g.cars.filter((c) => !c.fall);
+        // 剩下的戰車往前補位，重新排好
+        if (lost && g.cars.length) {
+          const L = carLayout(g.cars.length);
+          g.cars.slice().sort((a, b) => b.lz - a.lz || a.lx - b.lx).forEach((c, k) => {
+            c.tlx = L[k][0];
+            c.tlz = L[k][1];
+          });
+        }
       }
     }
     function repaint() {
@@ -2720,19 +2737,29 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         for (const car of g.cars) {
           if (car.fall) {
             car.fall += dt;
-            car.g.rotation.z = Math.min(1.2, car.fall * 1.5);
+            // 翻車：往一側翻倒，車頭栽下去
+            const ft = Math.max(0, car.fall);
+            car.g.rotation.z = (car.roll || 1) * Math.min(1.3, ft * 2.6);
+            car.g.rotation.x = Math.min(0.22, ft * 0.6);
             if (car.fall > 3) car.g.visible = false;
           }
+          if (car.tlx != null) {
+            const k = Math.min(1, dt * 2.2);
+            car.lx += (car.tlx - car.lx) * k;
+            car.lz += (car.tlz - car.lz) * k;
+            if (Math.abs(car.tlx - car.lx) + Math.abs(car.tlz - car.lz) < 0.02) car.tlx = null;
+          }
           // 交戰中：一輛一輛輪流衝進去，再被拉回來
-          const want = g.atk && !g.moving && !car.fall ? Math.pow(Math.max(0, Math.sin(clock * 1.9 + car.ph)), 1.5) * (g.balk ? 1.1 : 3.4) : 0;
-          car.sg += (want - car.sg) * Math.min(1, dt * 7);
+          const want = g.atk && !g.moving ? Math.pow(Math.max(0, Math.sin(clock * 1.9 + car.ph)), 1.5) * (g.balk ? 1.1 : 3.4) : 0;
+          // 翻倒的戰車留在它衝到的地方，不會自己滑回隊伍裡
+          if (!(car.fall > 0)) car.sg += (want - car.sg) * Math.min(1, dt * 7);
           const lx = car.lx + jig * Math.sin(car.lz + 1) * 1.6, lz = car.lz + car.sg;
           car.x = g.x + lx * c + lz * s;
           car.z = g.z - lx * s + lz * c;
           car.g.position.x = car.x;
           car.g.position.z = car.z;
-          const run = (g.moving || g.atk) && !car.fall, fast = run && (g.rush || g.atk), gp = clock * (fast ? 15 : 10) + car.ph;
-          car.g.position.y = heightAt(car.x, car.z) + (car.fall > 1.5 ? -(car.fall - 1.5) * 2.5 : 0) + (fast ? Math.abs(Math.sin(gp * 0.5)) * 0.07 : 0);
+          const run = (g.moving || g.atk) && !(car.fall > 0), fast = run && (g.rush || g.atk), gp = clock * (fast ? 15 : 10) + car.ph;
+          car.g.position.y = heightAt(car.x, car.z) + (car.fall > 1.8 ? -(car.fall - 1.8) * 2.5 : 0) + (fast ? Math.abs(Math.sin(gp * 0.5)) * 0.07 : 0);
           car.g.rotation.y = g.yaw + jig * Math.sin(car.lx) * 0.25 + (g.atk && !g.moving ? Math.sin(clock * 1.9 + car.ph + 0.8) * 0.07 : 0);
           if (run) {
             const sp = g.back ? -1 : 1;
@@ -2747,8 +2774,10 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
               h.rotation.x = (fast ? Math.sin(gp + k * 0.4 + 0.9) * 0.08 : 0) - up * 0.5;
             });
           } else {
-            car.legs.forEach((p) => {
-              p.rotation.x *= 0.85;
+            car.legs.forEach((p, k) => {
+              // 翻車時馬也摔倒，腿縮起來
+              if (car.fall > 0) p.rotation.x += ((k % 4 < 2 ? 1.25 : -1.1) - p.rotation.x) * Math.min(1, dt * 6);
+              else p.rotation.x *= 0.85;
             });
             car.horses.forEach((h) => {
               h.position.y *= 0.8;
@@ -3018,6 +3047,10 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         }
         // 被擊退的一軍退到哪裡：多畫一支箭頭
         badgeData = badges.filter((b) => !b.up);
+        for (const b of log.battles) if (b.type === "attack" && ["push", "half", "destroy"].includes(b.result)) for (const a of b.atk) {
+          const o = pre[a.id], p = post[a.id];
+          if (lunges[a.id] && !mv[a.id] && !rt[a.id] && p && p.alive && (o.x !== pre[b.def].x || o.y !== pre[b.def].y)) badgeData.push({ x: o.x, y: o.y, below: true, text: "收兵回原位", col: "#6b5d3a" });
+        }
         if (anyRt) setArrows(arrows.concat(Object.values(rt).filter((m) => m.retreat).map((m) => ({ from: m.from, to: m.to, col: m.id[0] === "B" ? 4156336 : 13121066, w: 2, op: 0.6, s0: 4, e0: 3 }))));
         await tween2(anyRt ? 2500 : 1500, (t) => {
           for (const id of Object.keys(G)) {
@@ -3204,7 +3237,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     if (b.type === "meet" && b.result === "tie") return { head: `${uname(b.units[0])}與${uname(b.units[1])}同時走進同一點：勢均力敵，雙方各折 0.5${b.lock ? "，就在這一點上僵持" : ""}`, calc: "" };
     const who = b.atk.map((a) => `${uname(a.id)}（${a.id === b.pinned ? "同一點上僵持" : DIR[a.dir]}）`).join("、");
     const pin = b.type === "attack" && b.pinned && b.atk.some((a) => a.id !== b.pinned) ? `（${uname(b.def)}正被${uname(b.pinned)}咬住）` : "";
-    const head = (b.type === "meet" ? `${uname(b.atk[0].id)}與${uname(b.def)}同時走進同一點：` : `${who}攻擊${uname(b.def)}${pin}：`) + RES[b.result](uname(b.def)) + (b.type === "meet" && b.lock ? "；兩軍就在這一點上僵持" : "") + (b.counter ? `；${uname(b.def)}同時也攻過來，${uname(b.counter.id)}另折 ${b.counter.loss}` : "") + (b.advance ? `；${uname(b.advance)}順勢進佔那一點` : "") + (b.chase ? `；${uname(b.chase)}追擊，進佔它退出的那一點` : "");
+    const head = (b.type === "meet" ? `${uname(b.atk[0].id)}與${uname(b.def)}同時走進同一點：` : `${who}攻擊${uname(b.def)}${pin}：`) + RES[b.result](uname(b.def)) + (b.type === "meet" && b.lock ? "；兩軍就在這一點上僵持" : "") + (b.counter ? `；${uname(b.def)}同時也攻過來，${uname(b.counter.id)}另折 ${b.counter.loss}` : "") + (b.advance ? `；${uname(b.advance)}順勢進佔那一點` : "") + (b.chase ? `；${uname(b.chase)}跟著進佔它退出的那一點` : "");
     const calc = "攻 " + b.atk.map((a) => `${fmt(pre[a.id].str)}${a.f.length ? "・" + a.f.join("・") : ""}${a.mult > 1 ? "・" + DIR[a.dir] + "×" + a.mult : ""}＝${fmt(a.pow)}`).join(" ＋ ") + `；守 ${fmt(pre[b.def].str)}${b.defF.length ? "・" + b.defF.join("・") : ""}＝${fmt(b.defPow)}；${fmt(b.ratio)} 倍`;
     return { head, calc };
   }
@@ -3252,7 +3285,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         acc[f.u] = f;
       });
       const signal = o.signal === "drum" ? "drum" : "gong";
-      const dec = { signal, hui: useHui, genAt, genGo, cut: o.cut || 0, dropped, orders: ["L", "M", "R"].filter((n) => acc[n]).map((n) => ({ u: n, k: acc[n].k, form: acc[n].form || null, plan: acc[n].plan || null, ...acc[n].chase ? { chase: true } : {} })) };
+      const dec = { signal, hui: useHui, genAt, genGo, cut: o.cut || 0, dropped, orders: ["L", "M", "R"].filter((n) => acc[n]).map((n) => ({ u: n, k: acc[n].k, form: acc[n].form || null, plan: acc[n].plan || null, ...typeof acc[n].chase === "boolean" ? { chase: acc[n].chase } : {} })) };
       const rows = [];
       for (const nm of ["L", "M", "R"]) {
         const id = side + nm, u = U0[id];
@@ -3272,7 +3305,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         const opt = optionsFor(S0, id).find((z) => z.k === k && (k !== "form" || z.form === f.form));
         let want;
         if (opt && opt.t === "move") want = { t: "move", x: opt.x, y: opt.y, text: en ? KN[k] + "一格，脫離僵持" : KN[k] + "一格" + (opt.feint ? "（佯退）" : "") };
-        else if (opt && opt.t === "atk") want = { t: "atk", tg: opt.tg, chase: !!(f && f.chase) && !opt.eng && P.chase !== false, text: opt.eng ? `猛攻同一點上的${uname(opt.tg)}` : `${k === "adv" ? "前進" : k === "left" ? "向左轉" : "向右轉"}攻擊${uname(opt.tg)}（打它的${DIR[opt.dir]}）${f && f.chase && P.chase !== false ? "，打退就追擊" : ""}` };
+        else if (opt && opt.t === "atk") want = { t: "atk", tg: opt.tg, chase: !opt.eng && P.chase !== false && (f && typeof f.chase === "boolean" ? f.chase : !!P.chaseAuto), text: opt.eng ? `猛攻同一點上的${uname(opt.tg)}` : `${k === "adv" ? "前進" : k === "left" ? "向左轉" : "向右轉"}攻擊${uname(opt.tg)}（打它的${DIR[opt.dir]}）${opt.eng || P.chase === false ? "" : f && f.chase === false ? "，打退不追" : f && f.chase === true && !P.chaseAuto ? "，打退就追擊" : ""}` };
         else if (opt && opt.t === "turn") want = { t: "turn", face: opt.face, text: KN[k] };
         else if (opt && opt.t === "form") want = { t: "form", form: opt.form, text: "變陣為" + FN2[opt.form] };
         else if (opt) want = { t: "stay", text: en ? "守住陣腳" : "固守原地" };
@@ -3280,7 +3313,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         // 追擊令有沒有照樣記進結算
         if (row.st !== "bad" && used2 && !!used2.chase !== !!want.chase) {
           row.st = "bad";
-          row.note = used2.chase ? "決策沒有下追擊令，程式卻記成追擊" : "決策下了追擊令，程式沒有採用";
+          row.note = used2.chase ? "決策交代了不追，程式卻記成追擊" : "決策是打退就進佔，程式沒有採用";
         }
         // 第三關：結算結果裡，這一軍實際發生了什麼
         const mv = log.moves.filter((m) => m.id === id), norm = mv.find((m) => !m.retreat && !m.pursue && !m.advance), u1 = U1[id];
@@ -3307,9 +3340,10 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
           const cl = log.battles.find((z) => z.type === "clash" && z.units.includes(id) && z.units.includes(want.tg));
           const lure = log.notes.find((n) => n.t === "lured" && n.id === id), of = log.notes.find((n) => n.t === "outfought" && n.id === id);
           if (b) {
-            got = "攻擊了：" + RES[b.result](uname(b.def)) + (b.counter && b.counter.id === id ? `；對方同時也攻過來，這一軍另折 ${b.counter.loss}` : "") + (b.advance === id ? "，並順勢進佔那一點" : "") + (b.chase === id ? "，並追擊進佔它退出的那一點" : "");
+            got = "攻擊了：" + RES[b.result](uname(b.def)) + (b.counter && b.counter.id === id ? `；對方同時也攻過來，這一軍另折 ${b.counter.loss}` : "") + (b.advance === id ? "，並順勢進佔那一點" : "") + (b.chase === id ? "，並進佔它退出的那一點" : "");
             const chased = mv.some((m) => m.chase), tgRet = log.moves.some((m) => m.id === b.def && m.retreat);
-            if (want.chase && !chased && !b.advance) got += tgRet ? b.chase ? "；由攻勢較強的友軍追擊" : "；那一點還有別軍，追擊沒有成行" : "；沒有把對方打退，追擊令用不上";
+            if (want.chase && !chased && !b.advance) got += tgRet ? b.chase ? "；由攻勢較強的友軍進佔那一點，這一軍收兵回原位" : "；那一點還有別軍，沒有進佔" : "";
+            else if (f && f.chase === false && tgRet) got += "；照命令不追，收兵回原位";
             if (!want.chase && chased) st = "bad";
           }
           else if (cl) got = "兩軍互相攻擊，勢均力敵，各折 0.5";
@@ -3453,7 +3487,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
   function aiJudge(S, side, plan) {
     return aiChase(S, side, aiJudge0(S, side, plan));
   }
-  // 選好命令之後，再決定攻擊的一軍要不要追擊：推演起來比較好才追；站在高地上的不追（下來就丟了地利）
+  // 選好命令之後，再決定攻擊的一軍打退對方後要不要進佔：站在高地上的不追（下來就丟了地利）；推演起來不追比較好的也不追
   function aiChase(S, side, ord) {
     if (P.chase === false || !ord || !ord.flags || !ord.flags.length || S.round === 1) return ord;
     const Bf = belief(S, side), theirs = [{ signal: "drum", flags: [] }, { signal: "gong", flags: [] }];
@@ -3470,11 +3504,13 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     let cur = ord, cv = score(cur);
     ord.flags.forEach((f, i) => {
       const u = Bf.units[side + f.u];
-      if (!["adv", "left", "right"].includes(f.k) || !u || !u.alive || u.eng || terrAt(Bf, u.x, u.y) === "hill") return;
+      if (!["adv", "left", "right"].includes(f.k) || !u || !u.alive || u.eng) return;
       const o = optionsFor(Bf, u.id).find((z) => z.k === f.k);
       if (!o || o.t !== "atk") return;
-      const t = { ...cur, flags: cur.flags.map((z, j) => j === i ? { ...z, chase: true } : z) }, v = score(t);
-      if (v > cv + 1e-9) {
+      const alt = P.chaseAuto ? false : true, hill = terrAt(Bf, u.x, u.y) === "hill";
+      if (hill && alt) return;
+      const t = { ...cur, flags: cur.flags.map((z, j) => j === i ? { ...z, chase: alt } : z) }, v = score(t);
+      if (hill || v > cv + 1e-9) {
         cv = v;
         cur = t;
       }
@@ -4054,12 +4090,12 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
   <li>${CUR_CMD === "free" ? "<b>自由指揮</b>：每回合三軍都可以各下一道令" : "<b>一面旗</b>：每回合只能單獨給一軍下一道令"}（前進、斜進、轉向、攻擊、後撤、向左後或右後退、變陣、固守）。第一回合是開戰前部署，三軍各下一道。</li>`}
   <li><b>舉旝</b>（大將旗，音「快」）：整局只有一次。舉旝的那一回合，三軍都可以各下一道令（〈左傳〉繻葛之戰「旝動而鼓」：大旗一動，全軍擊鼓進攻）。</li>
   <li><b>後撤＝佯退</b>：直直往後退一格。對方這一回合如果從<b>正面</b>攻擊它，就會撲空、追進空出來的那一格，並陷入<b>陣亂</b>：下一回合攻擊 ×${P2.disAtk}、防守 ×${P2.disDef}（《孫子・軍爭》「佯北勿從」：敵人假裝敗退，不要追）。佯退騙不了從側面、背後來的攻擊；陣亂中的部隊後撤，也騙不了人。</li>
-  <li><b>攻擊</b>：只能打前後左右相鄰的敵軍。把對方打到潰滅（擊潰，或無路可退而潰散），主攻的一軍就<b>順勢進佔</b>它原本的那一點；只是打退，就留在原地，除非下令時加了<b>追擊</b>。<b>互相攻擊</b>：兩軍同時打對方時，攻勢較強的一方佔上風、照它的攻擊結算；較弱的一方不能把對方打退，但它的攻擊只要夠力（達到三分之二倍），打贏的一方也要多折 ${P2.counter}。打在對方<b>側面 ×${P2.side}</b>、<b>背後 ×${P2.rear}</b>（看對方的面向；鉤行側面不吃虧）。好幾軍打同一個目標，攻擊力相加。</li>
+  <li><b>攻擊</b>：只能打前後左右相鄰的敵軍。把對方打到潰滅（擊潰，或無路可退而潰散），主攻的一軍就<b>順勢進佔</b>它原本的那一點；只是打退，主攻的一軍也<b>跟著進佔</b>它退出的那一點（見下面「追擊」）。<b>互相攻擊</b>：兩軍同時打對方時，攻勢較強的一方佔上風、照它的攻擊結算；較弱的一方不能把對方打退，但它的攻擊只要夠力（達到三分之二倍），打贏的一方也要多折 ${P2.counter}。打在對方<b>側面 ×${P2.side}</b>、<b>背後 ×${P2.rear}</b>（看對方的面向；鉤行側面不吃虧）。好幾軍打同一個目標，攻擊力相加。</li>
   <li><b>兵種與陣形</b>：戰車衝非方陣的步卒 ×${P2.carVsLoose}、撞方陣 ×${P2.carVsSquare}；方陣防守 ×${P2.squareDef}；錐行攻擊 ×${P2.coneAtk}、防守 ×${P2.coneDef}；橫陣攻擊 ×${P2.lineAtk}。</li>
   <li><b>戰果</b>（攻擊力 ÷ 防守力）：1 倍以上，守方折損並後撤一格；不到 1 倍，攻方吃虧。<b>2 倍以上而且有人從側面或背後打，守方被擊潰</b>；全部從正面打，最多只折損一半。</li>
   <li><b>僵持</b>：兩軍同時走進同一點，如果分不出勝負（勢均力敵，或佔上風的一方也攻不動），就<b>一起留在那一點上咬住</b>，不會各退一步。僵持中的一軍不能轉向、變陣、橫移，只能<b>猛攻</b>（擊鼓或下令前進）、<b>守住</b>，或<b>往後脫離</b>（這時不算佯退）。它的面向不變，所以另一軍可以趁它被咬住，從它的側面或背後打：用一軍牽制、另一軍側擊。在同一點上僵持時，高地不加成。</li>
   <li><b>被打退往哪裡退</b>：背向打它的那一軍退一格（好幾軍一起打，看攻勢最強的那一軍）。那一格出界、是樹林，或被任何部隊佔住，就改退向自己的後方；兩邊都退不了，才<b>潰散</b>。所以從側面打，會把對方擠向另一側；前後夾住、或把它逼到邊上，才是殺招（《孫子・九地》「死地」：無路可退的地方）。</li>
-  <li><b>追擊</b>：單獨給一軍下攻擊命令時，可以多交代一句「打退就追擊」。打退了，這一軍就跟著進佔對方退出的那一點，下一回合還貼著它；沒打退就留在原地。追了會離開原本的位置（例如下了高地），也可能被引進對方的口袋，追不追要自己判斷。照金鼓前進而打起來的一軍不會追。</li>
+  <li><b>追擊</b>：把對方打退了，主攻的一軍就跟著往前，佔住對方退出的那一點，下一回合還貼著它（好幾軍一起打，由攻擊力最強的一軍進佔，其餘各軍收兵回原位）；沒打退就留在原地。進佔會離開原本的位置（例如下了高地），也可能被引進對方的口袋。不想追的話，單獨給這一軍下攻擊命令時，可以交代「打退不追，收兵回原位」。照金鼓、方案前進而打起來的一軍，一律打退就進佔。</li>
   <li><b>看得到什麼</b>：敵軍的位置和面向一直看得到；兵種、陣形、兵力要靠近到兩格以內才看得到；看過之後走遠了，名牌會照上次看到的樣子顯示，後面加「？」（例如「戰車 4 乘？」）。第 ${P2.scoutRound} 回合起，斥候回報對方戰車在哪一軍。對方的命令看不到，雙方同時下令。</li>
   <li><b>勝負</b>：先被擊潰兩軍的一方輸。打滿回合，比<b>側背得手</b>的次數（從側面或背後打、而且打贏）；一樣多再比剩餘兵力（要多 15% 以上），否則平手。</li></ul>`;
   }
@@ -4101,7 +4137,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       const sk = SK[me] || me, KN = { adv: "前進", diagL: "左斜進", diagR: "右斜進", left: "向左轉、前進", right: "向右轉、前進", back: "後撤", backL: "向左後退", backR: "向右後退", turnL: "原地左轉", turnR: "原地右轉", turnB: "原地後轉", hold: "固守原地", form: "變陣" };
       const rows = ["L", "M", "R"].filter((n2) => log.orders[sk + n2]).map((n2) => {
         const o = log.orders[sk + n2];
-        const kn = (o.eng ? o.k === "adv" ? "猛攻" : o.k.startsWith("back") ? KN[o.k] + "、脫離僵持" : "守住" : KN[o.k]) + (o.chase ? "、打退就追擊" : ""), go = o.eng ? "猛攻" : "前進";
+        const kn = (o.eng ? o.k === "adv" ? "猛攻" : o.k.startsWith("back") ? KN[o.k] + "、脫離僵持" : "守住" : KN[o.k]) + (o.stay ? "、打退不追" : ""), go = o.eng ? "猛攻" : "前進";
         return `${NM2[n2]}${o.via === "gen" ? "主將親率「" + kn + "」" : o.flag ? (o.via === "flag" ? "傳令「" : CUR_CMD === "free" ? "下令「" : "旗令「") + kn + "」" : o.via === "plan" ? o.k === "adv" ? "照方案" + go : "照方案固守" : o.via === "gong" ? "鳴金停住" : o.k === "adv" ? "照鼓" + go : "照金不動"}`;
       });
       if (rows.length) mine = `<p class="sub">我方這一回合下的令：${rows.join("；")}。</p>`;
@@ -4186,7 +4222,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     if (d.hui) p.push("舉旝（三軍都可以下令）");
     if (d.genGo) p.push("主將動身前往" + NM2[d.genGo] + "（這一回合沒有人親率）");
     else if (lead && d.genAt) p.push("主將在" + NM2[d.genAt]);
-    p.push(d.orders.length ? "下令：" + d.orders.map((o) => `${NM2[o.u]}「${ordName(o)}${o.chase ? "，打退就追擊" : ""}」${o.plan ? "（之後" + (o.plan === "adv" ? "繼續前進" : "守在原地") + "）" : ""}`).join("、") : "沒有單獨下令");
+    p.push(d.orders.length ? "下令：" + d.orders.map((o) => `${NM2[o.u]}「${ordName(o)}${o.chase === false ? "，打退不追" : ""}」${o.plan ? "（之後" + (o.plan === "adv" ? "繼續前進" : "守在原地") + "）" : ""}`).join("、") : "沒有單獨下令");
     const lost = [...(d.dropped || []).map((x) => `${NM2[x.u] || x.u}「${KN[x.k] || x.k}」（${x.why}）`), ...d.cut ? ["另有 " + d.cut + " 道超過上限"] : []];
     return { text: p.join("；") + "。", lost };
   }
@@ -4376,7 +4412,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         const lead = cmdOf() === "lead";
         const f = ui.flags[u.nm], k = f ? f.k : ui.signal === "drum" && !(lead && u.plan === "hold") ? "adv" : "hold";
         const o = optionsFor(S, id).find((z) => z.k === k && (k !== "form" || z.form === f.form));
-        out[id] = { k, flag: !!f, chase: !!(f && f.chase), via: f ? u.nm === genNow() ? "gen" : "flag" : ui.signal === "gong" ? "gong" : lead ? "plan" : "drum", plan: f ? f.plan || dfltPlan(f.k) : u.plan, o: o || { k, t: "hold", blocked: k !== "hold" } };
+        out[id] = { k, flag: !!f, chase: !(f && f.chase === false), via: f ? u.nm === genNow() ? "gen" : "flag" : ui.signal === "gong" ? "gong" : lead ? "plan" : "drum", plan: f ? f.plan || dfltPlan(f.k) : u.plan, o: o || { k, t: "hold", blocked: k !== "hold" } };
       }
       // 兩軍要走到同一點時，和規則一樣：旗令優先，另一軍留在原地
       const seen = {};
@@ -4439,7 +4475,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
             o.marks.push({ id, text: how + "：" + optLabel(x.o, true), col: mcol });
           } else if (x.o.t === "atk") {
             if (!x.o.eng) o.arrows.push({ from: [u.x, u.y], to: [x.o.x, x.o.y], col: OR, w: x.flag ? 10 : 7, s0: 44, e0: 50 });
-            o.marks.push({ id, text: how + (x.o.eng ? "：猛攻" : chasing(x) ? "：攻擊＋追擊" : "：攻擊"), col: x.flag ? OK : OR });
+            o.marks.push({ id, text: how + (x.o.eng ? "：猛攻" : x.o.t === "atk" && !chasing(x) ? "：攻擊（不追）" : "：攻擊"), col: x.flag ? OK : OR });
           } else if (x.o.t === "turn") o.marks.push({ id, text: how + "：" + { turnL: "原地左轉", turnR: "原地右轉", turnB: "原地後轉" }[x.k], col: OK });
           else if (x.o.t === "form") o.marks.push({ id, text: how + "：變" + FORMN[x.o.form], col: OK });
           else o.marks.push({ id, text: how + "：" + (x.o.blocked ? "過不去" : x.o.eng ? "守住" : "固守"), col: mcol });
@@ -4510,7 +4546,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         let h = `<div class="ucard ${on ? "on" : ""}" data-sel="${id}"><div><b>${NM3[u.nm]}</b>${u.nm === genNow() ? '<span class="genb">主將在此</span>' : ""}${u.eng && S.units[u.eng] ? `<span class="engc">與${unitName(S.units[u.eng], me)}僵持中</span>` : ""}　${strTxt(u)}${{ hill: u.eng ? "　在高地上僵持（高地不加成）" : `　<span class="okc">在高地上（守 ×${P.hillDef}）</span>`, mud: u.type === "car" ? `　<span style="color:#b3261e;font-weight:700">陷在泥淖（戰力 ×${P.mudCar}）</span>` : "　在泥淖裡（戰車衝進來只剩一半）" }[terrAt(S, u.x, u.y)] || ""}</div>
         <div class="${x.flag ? "ord flag" : "ord"}">${HOW()[x.via]}：${optLabel(x.o, false, id)}${leaveNote(id, x)}</div>`;
         if (cmdOf() === "lead") h += x.flag ? `<div class="planrow"><span>之後沒有命令時</span>${["adv", "hold"].map((pl) => `<button class="btn ${x.plan === pl ? "on" : ""}" data-plan="${u.nm}:${pl}">${pln(u, pl)}</button>`).join("")}</div>` : `<div class="planrow"><span>它的方案：沒有命令時${pln(u, u.plan || "adv")}</span></div>`;
-        if (x.flag && x.o.t === "atk" && !x.o.eng && P.chase !== false) h += `<div class="planrow"><span>把它打退之後</span><button class="btn ${x.chase ? "" : "on"}" data-chase="${u.nm}:0">留在原地</button><button class="btn ${x.chase ? "on" : ""}" data-chase="${u.nm}:1">追擊，進佔它退出的那一點</button></div>`;
+        if (x.flag && x.o.t === "atk" && !x.o.eng && P.chase !== false) h += `<div class="planrow"><span>把它打退之後</span><button class="btn ${x.chase ? "on" : ""}" data-chase="${u.nm}:1">進佔它退出的那一點</button><button class="btn ${x.chase ? "" : "on"}" data-chase="${u.nm}:0">不追，收兵回原位</button></div>`;
         if (on) {
           const ops = optionsFor(S, id).map((p, i) => ({ ...p, i }));
           const isOn = (p) => x.flag && p.k === x.k && (p.k !== "form" || p.form === ui.flags[u.nm].form);
@@ -4558,8 +4594,8 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       else panel.innerHTML = finalHtml(V.fin) + (SOLO ? '<div class="row"><button class="btn big go" data-home="1">再玩一局</button></div>' : '<p class="sub">等老師重新開局。</p>');
       draw();
     }
-    const chasing = (x) => !!(x.flag && x.chase && x.o.t === "atk" && !x.o.eng);
-    const leaveNote = (id, x) => terrAt(V.v, V.v.units[id].x, V.v.units[id].y) === "hill" && x.o.t === "move" ? '<span class="leave">（會離開高地）</span>' : chasing(x) ? `<span class="chase">；打退就追擊${terrAt(V.v, V.v.units[id].x, V.v.units[id].y) === "hill" ? '<span class="leave">（追了會離開高地）</span>' : ""}</span>` : "";
+    const chasing = (x) => !!(x.chase && x.o.t === "atk" && !x.o.eng);
+    const leaveNote = (id, x) => terrAt(V.v, V.v.units[id].x, V.v.units[id].y) === "hill" && x.o.t === "move" ? '<span class="leave">（會離開高地）</span>' : chasing(x) ? `<span class="chase">；打退就進佔${terrAt(V.v, V.v.units[id].x, V.v.units[id].y) === "hill" ? '<span class="leave">（進佔會離開高地）</span>' : ""}</span>` : x.flag && x.o.t === "atk" && !x.o.eng ? '<span class="chase">；打退不追，收兵回原位</span>' : "";
     // 每一軍這一回合實際會怎麼動（送出前、送出後共用）
     function planHtml(it, signal, title) {
       return `<div class="plan"><b>${title}</b><ul>${myIds().filter((id) => it[id]).map((id) => {
@@ -4635,7 +4671,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         const [n, c] = d.chase.split(":");
         if (ui.flags[n]) {
           const { chase: _c, ...rest } = ui.flags[n];
-          ui.flags[n] = c === "1" ? { ...rest, chase: true } : rest;
+          ui.flags[n] = c === "1" ? rest : { ...rest, chase: false };
         }
         return render();
       }

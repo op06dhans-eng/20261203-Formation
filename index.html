@@ -1313,11 +1313,16 @@ input[type=checkbox]{width:22px;height:22px}
       return new T.CanvasTexture(c);
     }
     const kuai = [];
-    // 主將：沿用《陣法立體版》《孫子論將五德》的主將造型（兜鍪雙翎、獸面肩吞、札甲護心鏡、紅披風、偃月刀紅纓）
+    // 主將：沿用《五兵》的主將造型（獸面鐵盔、鬼面、長盔纓、獸面肩吞、札甲護心鏡、三層披風、長刀與纓穗）
+    // 盔纓、裙甲、披風、兵器纓穗跟著陣營換色
+    const HCOL = {
+      R: { plume: [0xd23a2b, 0xb8281c, 0xe04a3a], skirt: 0xb8281c, cape: 0xa82a1e, emb: 0x8e1a10, tas: [0xa8221a, 0xc8281c] },
+      B: { plume: [0x2f6fd0, 0x1f55b0, 0x4a8ae0], skirt: 0x1f55b0, cape: 0x1e4a9a, emb: 0x14306a, tas: [0x1a4290, 0x2a62c8] }
+    };
     const HS = 1.28, HDISC = new T.CylinderGeometry(0.15, 0.15, 0.04, 18);
     HDISC.rotateX(Math.PI / 2);
     function commander(side, parent) {
-      const M = (c) => LAM(c);
+      const M = (c) => LAM(c), C = HCOL[side] || HCOL.R;
       const root = new T.Group(), body = new T.Group();
       body.rotation.order = "YXZ";
       root.add(body);
@@ -1358,7 +1363,7 @@ input[type=checkbox]{width:22px;height:22px}
         g.rotation.order = "YXZ";
         g.rotation.set(-0.22, a, 0);
         upper.add(g);
-        B(0.2, 0.5, 0.05, i % 2 ? 0x7d5a30 : 0xb8281c, 0, -0.25, 0, g);
+        B(0.2, 0.5, 0.05, i % 2 ? 0x7d5a30 : C.skirt, 0, -0.25, 0, g);
         B(0.22, 0.05, 0.06, 0xd6a94e, 0, -0.5, 0, g);
       }
       B(0.62, 0.64, 0.4, 0x8a6a3a, 0, 0.46, 0, upper);
@@ -1382,25 +1387,82 @@ input[type=checkbox]{width:22px;height:22px}
         B(0.03, 0.06, 0.02, 0xfff3d8, sd * 0.14, -0.03, 0.26, g);
       }
       B(0.42, 0.42, 0.42, 0xe6b88c, 0, 1.04, 0, upper);
-      B(0.07, 0.06, 0.02, 0x15100c, -0.1, 1.09, 0.215, upper);
-      B(0.07, 0.06, 0.02, 0x15100c, 0.1, 1.09, 0.215, upper);
-      B(0.13, 0.03, 0.02, 0x1a120c, -0.1, 1.15, 0.215, upper, 0, 0, 0.3);
-      B(0.13, 0.03, 0.02, 0x1a120c, 0.1, 1.15, 0.215, upper, 0, 0, -0.3);
-      B(0.34, 0.22, 0.08, 0x1a120c, 0, 0.9, 0.21, upper);
-      B(0.1, 0.3, 0.06, 0x1a120c, 0, 0.76, 0.2, upper);
-      B(0.5, 0.24, 0.5, 0x4a3a2a, 0, 1.3, 0, upper);
-      B(0.56, 0.06, 0.56, 0xd6a94e, 0, 1.2, 0, upper);
-      B(0.5, 0.2, 0.1, 0xb8281c, 0, 1.12, -0.26, upper);
-      B(0.44, 0.1, 0.44, 0xd6a94e, 0, 1.44, 0, upper);
-      B(0.1, 0.26, 0.1, 0xd6a94e, 0, 1.6, 0, upper);
-      B(0.2, 0.18, 0.2, 0xd23a2b, 0, 1.78, 0, upper);
-      for (const sd of [-1, 1]) B(0.1, 0.12, 0.1, 0xd6a94e, sd * 0.22, 1.46, -0.04, upper);
+      // 獸面鐵盔：圓弧鐵盔身＋鉚釘、正面金獸面、兩側金翅、金箍、後垂外張的皮護頸、盔頂
+      {
+        const dome = new T.Mesh(new T.SphereGeometry(0.3, 12, 7, 0, TAU, 0, Math.PI / 2), new T.MeshLambertMaterial({ color: 0x4a4a52 }));
+        dome.position.y = 1.2;
+        dome.scale.y = 1.12;
+        upper.add(dome);
+        for (let k = 1; k < 8; k++) {
+          const th = k * Math.PI / 4;
+          for (const ph of [0.3, 0.65, 1]) {
+            const r = 0.305;
+            B(0.03, 0.03, 0.03, 0xc8c4b8, r * Math.cos(ph) * Math.sin(th), 1.2 + r * 1.12 * Math.sin(ph), r * Math.cos(ph) * Math.cos(th), upper);
+          }
+        }
+        const band = new T.Mesh(new T.CylinderGeometry(0.315, 0.315, 0.07, 14), new T.MeshLambertMaterial({ color: 0xd6a94e }));
+        band.position.y = 1.21;
+        upper.add(band);
+        const neck = new T.Mesh(new T.CylinderGeometry(0.3, 0.41, 0.38, 14, 1, true, Math.PI - 2.2, 4.4), new T.MeshLambertMaterial({ color: 0x6a3a22, side: T.DoubleSide }));
+        neck.position.y = 1.01;
+        upper.add(neck);
+        const rim = new T.Mesh(new T.CylinderGeometry(0.415, 0.415, 0.05, 14, 1, true, Math.PI - 2.2, 4.4), new T.MeshLambertMaterial({ color: 0xd6a94e, side: T.DoubleSide }));
+        rim.position.y = 0.83;
+        upper.add(rim);
+      }
+      for (const sd of [-1, 1]) B(0.14, 0.06, 0.05, 0xd6a94e, sd * 0.08, 1.17, 0.31, upper, 0, 0, sd * 0.35);
+      B(0.22, 0.19, 0.06, 0xd6a94e, 0, 1.33, 0.27, upper, -0.25, 0, 0);
+      B(0.26, 0.05, 0.05, 0xb8862e, 0, 1.42, 0.25, upper, -0.3, 0, 0);
+      for (const sd of [-1, 1]) {
+        B(0.05, 0.04, 0.02, 0x15100c, sd * 0.055, 1.36, 0.305, upper, -0.25, 0, 0);
+        B(0.07, 0.03, 0.02, 0x8a5a1a, sd * 0.06, 1.395, 0.295, upper, -0.25, 0, -sd * 0.3);
+        B(0.06, 0.08, 0.04, 0xd6a94e, sd * 0.13, 1.43, 0.24, upper);
+      }
+      B(0.06, 0.06, 0.04, 0xb8862e, 0, 1.31, 0.31, upper);
+      B(0.12, 0.03, 0.02, 0x2a1a0c, 0, 1.265, 0.305, upper);
+      for (const sd of [-1, 1]) B(0.025, 0.04, 0.02, 0xfff3d8, sd * 0.045, 1.25, 0.31, upper);
+      for (const sd of [-1, 1]) {
+        B(0.035, 0.17, 0.16, 0xd6a94e, sd * 0.29, 1.31, 0.15, upper, 0, 0, -sd * 0.45);
+        B(0.035, 0.13, 0.13, 0xe8c870, sd * 0.34, 1.4, 0.12, upper, 0, 0, -sd * 0.8);
+        B(0.035, 0.09, 0.1, 0xd6a94e, sd * 0.38, 1.46, 0.09, upper, 0, 0, -sd * 1.1);
+      }
+      B(0.12, 0.04, 0.12, 0xd6a94e, 0, 1.54, 0, upper);
+      B(0.05, 0.16, 0.05, 0xd6a94e, 0, 1.64, 0, upper);
+      B(0.1, 0.06, 0.1, 0xe8c870, 0, 1.74, 0, upper);
+      // 鬼面（蘭陵王式）：金面、怒眉、紅框眼、獠牙
+      B(0.44, 0.42, 0.05, 0xc89a3a, 0, 1.03, 0.235, upper);
+      B(0.16, 0.05, 0.03, 0x3a1a0c, -0.1, 1.17, 0.265, upper, 0, 0, -0.35);
+      B(0.16, 0.05, 0.03, 0x3a1a0c, 0.1, 1.17, 0.265, upper, 0, 0, 0.35);
+      for (const sd of [-1, 1]) {
+        B(0.12, 0.08, 0.02, 0xb8281c, sd * 0.1, 1.09, 0.262, upper);
+        B(0.07, 0.05, 0.02, 0x15100c, sd * 0.1, 1.09, 0.27, upper);
+        B(0.06, 0.08, 0.02, 0xb8281c, sd * 0.17, 0.97, 0.262, upper);
+        B(0.04, 0.07, 0.02, 0xfff3d8, sd * 0.08, 0.88, 0.268, upper);
+      }
+      B(0.08, 0.1, 0.05, 0xa87a2a, 0, 1, 0.27, upper);
+      B(0.24, 0.07, 0.02, 0x2a0c08, 0, 0.9, 0.262, upper);
       const cape = new T.Group();
-      cape.position.set(0, 0.84, -0.24);
-      cape.rotation.x = 0.18;
+      cape.position.set(0, 0.82, -0.25);
       upper.add(cape);
-      B(0.72, 1.32, 0.06, 0xc8372b, 0, -0.66, 0, cape);
-      B(0.74, 0.08, 0.07, 0xd6a94e, 0, -1.3, 0, cape);
+      B(0.5, 0.3, 0.06, C.cape, 0, -0.15, 0, cape);
+      B(0.58, 0.34, 0.06, C.cape, 0, -0.47, 0, cape);
+      B(0.66, 0.32, 0.06, C.cape, 0, -0.79, 0, cape);
+      for (const sd of [-1, 1]) {
+        B(0.05, 0.3, 0.07, 0xd6a94e, sd * 0.25, -0.15, 0, cape);
+        B(0.05, 0.34, 0.07, 0xd6a94e, sd * 0.29, -0.47, 0, cape);
+        B(0.05, 0.32, 0.07, 0xd6a94e, sd * 0.33, -0.79, 0, cape);
+      }
+      B(0.7, 0.07, 0.07, 0xd6a94e, 0, -0.95, 0, cape);
+      {
+        const emb = new T.Mesh(HDISC, M(0xd6a94e));
+        emb.scale.set(1.3, 1.3, 1);
+        emb.position.set(0, -0.36, -0.045);
+        cape.add(emb);
+        const emb2 = new T.Mesh(HDISC, M(C.emb));
+        emb2.scale.set(0.75, 0.75, 1);
+        emb2.position.set(0, -0.36, -0.06);
+        cape.add(emb2);
+      }
       const arm = (x) => {
         const g = new T.Group();
         g.position.set(x, 0.74, 0);
@@ -1423,7 +1485,7 @@ input[type=checkbox]{width:22px;height:22px}
       blade.position.set(0, 0, 2.86);
       grip.add(blade);
       B(0.05, 0.22, 0.14, 0xe2e8ea, 0, 0, 2.36, grip);
-      const chain = (n, len, w0, x, y, z, rx, ry, rz) => {
+      const chain = (n, len, w0, c, x, y, z, rx, ry, rz) => {
         const g0 = new T.Group();
         g0.position.set(x, y, z);
         g0.rotation.order = "YXZ";
@@ -1434,21 +1496,22 @@ input[type=checkbox]{width:22px;height:22px}
         for (let i = 0; i < n; i++) {
           const seg = new T.Group();
           seg.position.y = i ? len : 0;
-          const w = w0 * (1 - i / n * 0.55), m = new T.Mesh(BOX, M(i % 2 ? 0x8e1a10 : 0xc8281c));
-          m.scale.set(w, len + 0.01, w * 0.5);
+          const w = w0 * (1 - i / n * 0.55), m = new T.Mesh(BOX, M(c));
+          m.scale.set(w, len * 1.35, w * 0.8);
           m.position.y = len / 2;
           seg.add(m);
           cur.add(seg);
           segs.push(seg);
           cur = seg;
         }
-        const last = segs[segs.length - 1], e = new T.Mesh(BOX, M(0xe8c870));
-        e.scale.set(0.05, 0.14, 0.03);
-        e.position.y = 0.3;
-        last.add(e);
-        return segs;
+        return { root: g0, segs };
       };
-      const feathers = [chain(10, 0.26, 0.07, -0.22, 1.52, -0.04, -0.3, 0, 0.3), chain(10, 0.26, 0.07, 0.22, 1.52, -0.04, -0.3, 0, -0.3)];
+      const feathers = [];
+      [[-0.14, 0.1, 0.2], [-0.07, 0.16, 0.18], [0, 0.22, 0.17], [0.07, 0.16, 0.18], [0.14, 0.1, 0.2], [-0.035, 0.04, 0.22], [0.035, 0.04, 0.22], [0, 0.12, 0.19]].forEach(([rz, rx, cv], i) => {
+        const f = chain(11, 0.15, 0.13, C.plume[i % 3], rz * 0.2, 1.76, -0.01, rx, 0, rz);
+        f.curve = cv;
+        feathers.push(f);
+      });
       const tassel = [];
       for (const a of [-0.75, -0.35, 0, 0.35, 0.75]) {
         const g0 = new T.Group();
@@ -1460,7 +1523,7 @@ input[type=checkbox]{width:22px;height:22px}
         for (let i = 0; i < 4; i++) {
           const seg = new T.Group();
           seg.position.y = i ? 0.17 : 0;
-          const m = new T.Mesh(BOX, M(i ? 0xc8281c : 0xa8221a));
+          const m = new T.Mesh(BOX, M(i ? C.tas[1] : C.tas[0]));
           m.scale.set(0.085 - i * 0.012, 0.18, 0.07 - i * 0.01);
           m.position.y = 0.085;
           seg.add(m);
@@ -1487,12 +1550,12 @@ input[type=checkbox]{width:22px;height:22px}
       H.grip.position.set(p.gx, p.gy + br * 0.015, p.gz);
       H.grip.rotation.set(p.wx, p.wy, p.wz);
       H.cape.rotation.x = 0.18 + Math.sin(t * 3.1) * 0.05 + k * 0.12;
-      H.feathers.forEach((segs, fi) => {
-        const sd = fi ? -1 : 1, sw = Math.sin(t * 2.2), sw2 = Math.sin(t * 3.1 + 1);
-        segs.forEach((s, i) => {
-          const q = (i + 1) / segs.length;
-          s.rotation.x = -0.03 * (1 + q) - sw * 0.018 * q;
-          s.rotation.z = sd * 0.022 * q + sw2 * 0.012 * q;
+      H.feathers.forEach((f, fi) => {
+        const sd = fi ? -1 : 1, sw = Math.sin(t * 2.2 + fi * 0.4), sw2 = Math.sin(t * 3.1 + 1 + fi * 0.3);
+        f.segs.forEach((s, i) => {
+          const q = (i + 1) / f.segs.length;
+          s.rotation.x = -f.curve - (0.05 + k * 0.03) * (1 + q) * 0.6 - sw * 0.018 * q;
+          s.rotation.z = sd * 0.006 * q + sw2 * 0.01 * q;
         });
       });
       H.root.updateMatrixWorld(true);

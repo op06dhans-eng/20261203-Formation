@@ -253,9 +253,13 @@ input[type=checkbox]{width:22px;height:22px}
   // 夾水對陣：雙方條件相同。河從左邊的山裡流出來，「上游山口」（0,3）是陸地，在中線上，兩邊等距；平時只有兩處渡口。
   // river.dam = { at, build }：沒有 side＝誰都可以。一軍站在 at 上下「囊沙壅水」令、守滿 build 回合，堰就築成：
   // 下游水位下降，整條河都能涉水（river.low）。之後誰站在山口，誰就能決水一次。
-  // 河道是彎的（參考《中國歷代戰爭史》附圖三–九〇：濰水在兩軍之間蜿蜒，壅水處在最上游）：從山口出來先彎向藍軍、回到中線、再彎向紅軍；
-  // 兩個彎的內側各有一塊高地（河繞著高地走）。把地圖轉 180 度，雙方看到的河形相同。四段河道平時都能涉水（電腦對打過，這樣排紅藍勝率相當）
-  var RIVER_MAP4 = { name: "夾水對陣", maxRounds: 12, river: { row: 3, ys: [3, 2, 3, 4, 3], fog: true, dam: { at: [0, 3], build: 2 } }, cells: { "0,3": "head", "1,2": "ford", "2,3": "ford", "3,4": "ford", "4,3": "ford", "1,3": "hill", "3,3": "hill" } };
+  // 夾水對陣的地形照濰水之戰的戰場排（《中國歷代戰爭史》第三冊附圖三–九〇、「地圖裡的故事」濰水之戰一段）：
+  // ・濰水由南往北流：第 0 欄是最上游（南），第 4 欄是下游（北）；藍軍在西岸（韓信的漢軍），紅軍在東岸（龍且的齊楚聯軍）
+  // ・河道：從最上游河面狹窄處（水從西南流進來）出來，先向東岸凸出，回到中線，再向西岸凸出，往北流走
+  // ・高地：西岸上游一側是漢軍列陣的高處 (1,3)；東岸下游河邊有一座小山 (3,3)；兩軍營地旁各有山 (0,0)、(4,6)
+  // ・誘敵的路線是正中間的渡口 (2,3)：漢軍從這裡渡河、佯退，楚軍從這裡追過來
+  // 和圖不同的地方：彎的幅度放大了；兩個彎刻意排成轉 180 度相同（公平）；壅水處放在中線上，離雙方一樣遠（史實是漢軍控制）
+  var RIVER_MAP4 = { name: "夾水對陣", maxRounds: 12, river: { row: 3, ys: [3, 4, 3, 2, 3], fog: true, dam: { at: [0, 3], build: 2 }, hist: { name: "濰水", west: "B" } }, cells: { "0,3": "head", "1,4": "ford", "2,3": "ford", "3,2": "ford", "4,3": "ford", "1,3": "hill", "3,3": "hill", "0,0": "hill", "4,6": "hill" } };
   var damOf = (S) => S && S.map && S.map.river && S.map.river.dam || null;
   // 堰口（或山口）有沒有這一方的一軍守著（僵持中的不算）；堰有主人的地圖只有主人算
   var damCtl = (S, side) => {
@@ -1288,6 +1292,15 @@ input[type=checkbox]{width:22px;height:22px}
     }
     for (let x = 0; x < 5; x++) for (let y = 0; y < 7; y++) s += `<circle cx="${g.px(x)}" cy="${g.py(y)}" r="5" fill="#fff" stroke="#a79f88" stroke-width="2"/>`;
     for (let i = 0; i < 5; i++) s += `<text x="${OX + i * SX}" y="${VB.h - 8}" text-anchor="middle" font-size="17" fill="#7a7361">${cols[i]}</text>`;
+    const hist = o.map && o.map.river && o.map.river.hist;
+    if (hist) {
+      // 照戰場排的地圖：標出東西兩岸、南北（上下游）和河名
+      const dir = Math.sign(g.px(1) - g.px(0)) || 1, en = hist.west === "B" ? "R" : "B", yOf = (sd) => g.py(sd === "B" ? 1 : 5);
+      const vert = (x, y, t, fill) => t.split("").map((c, i) => `<text x="${x}" y="${y + (i - (t.length - 1) / 2) * 17 + 5}" text-anchor="middle" font-size="15" font-weight="700" fill="${fill}">${c}</text>`).join("");
+      s += vert(9, yOf(hist.west), "西岸", "#7a5320") + vert(9, yOf(en), "東岸", "#7a5320");
+      s += `<text x="${g.px(2)}" y="17" text-anchor="middle" font-size="14" font-weight="700" fill="#7a5320">${dir > 0 ? "◀ 南（上游）　　　北（下游）▶" : "◀ 北（下游）　　　南（上游）▶"}</text>`;
+      s += vert(g.px(4) + 53 * dir, g.py(o.map.river.ys ? o.map.river.ys[4] : o.map.river.row), hist.name, "#12426b");
+    }
     for (const a of o.arrows || []) {
       const p = arrowPath(g.px(a.from[0]), g.py(a.from[1]), g.px(a.to[0]), g.py(a.to[1]), a.s0 ?? 40, a.e0 ?? 44);
       s += `<path d="${p.line}" stroke="${a.col}" stroke-width="${a.w || 9}" stroke-linecap="round" fill="none" opacity="${a.op || 1}" ${a.dash ? 'stroke-dasharray="3 12"' : ""}/><path d="${p.head}" fill="${a.col}" opacity="${a.op || 1}"/>`;
@@ -2847,15 +2860,18 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
           };
           // 蓋掉山口以左的那一段大河
           // 窄水道：穿過山口，往上游彎彎曲曲地進山
+          // 照戰場排的地圖：上游的水從西南（西岸那一側）流進來
+          const wsg = map.river.hist ? map.river.hist.west === "B" ? 1 : -1 : 0, bz = (x) => wsg * RS * 0.62 * Math.max(0, (X - CS * 0.45 - x) / CS);
           const pts = [[X + CS * 0.56, rvZ(map, X + CS * 0.56)], [X + CS * 0.42, rvZ(map, X + CS * 0.42)], [X + CS * 0.28, rvZ(map, X + CS * 0.28)], [X + CS * 0.14, rvZ(map, X + CS * 0.14)], [X - CS * 0.45, Z], [X - CS * 0.85, Z - RS * 0.2], [X - CS * 1.2, Z + RS * 0.16], [X - CS * 1.65, Z - RS * 0.12], [X - CS * 2.3, Z + RS * 0.14]];
           for (let i = 0; i < pts.length - 1; i++) {
-            const [ax, az] = pts[i], [bx, bz] = pts[i + 1], L = Math.hypot(bx - ax, bz - az);
-            flat(L + Ds * 0.6, Ds, flood ? 0x2f6694 : 0x3f7fae, 0.97, (ax + bx) / 2, (az + bz) / 2, 0.068, 5, Math.atan2(-(bz - az), bx - ax));
+            const [ax, az] = pts[i], [bx, bz0] = pts[i + 1], L = Math.hypot(bx - ax, bz0 + bz(bx) - az - bz(ax));
+            const az2 = az + bz(ax), bz2 = bz0 + bz(bx);
+            flat(L + Ds * 0.6, Ds, flood ? 0x2f6694 : 0x3f7fae, 0.97, (ax + bx) / 2, (az2 + bz2) / 2, 0.068, 5, Math.atan2(-(bz2 - az2), bx - ax));
           }
           const RK = [];
           for (let i = 0; i < 46; i++) {
             const sgn = i % 2 ? 1 : -1, x = X - CS * rr(0.58, 2.2), z = Z + sgn * RS * rr(0.24, 0.95), w = rr(2.2, 5.5), h = rr(1.6, 7) * (1 - 0.25 * Math.abs(z - Z) / RS);
-            RK.push([new T.BoxGeometry(w, h, w * rr(0.7, 1.1)).rotateY(rr(0, 3)).translate(x, h / 2 - 0.2, z), [0x8a8170, 0x9c9482, 0x7d7566, 0xa39a84][i % 4]]);
+            RK.push([new T.BoxGeometry(w, h, w * rr(0.7, 1.1)).rotateY(rr(0, 3)).translate(x, h / 2 - 0.2, z + bz(x)), [0x8a8170, 0x9c9482, 0x7d7566, 0xa39a84][i % 4]]);
           }
           for (let i = 0; i < 10; i++) {
             const sgn = i % 2 ? 1 : -1, x = X + CS * rr(-0.5, 0.45), z = Z + sgn * RS * rr(0.3, 0.46), w = rr(0.8, 1.8);
@@ -2951,6 +2967,12 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
           }
           terrG.add(new T.Mesh(mergeColored(TL), VCMAT));
         }
+      }
+      if (map && map.river && map.river.hist) {
+        const hs = map.river.hist, xl = wx(4) + CS * 1.05;
+        terrLabels.push({ x: xl - CS * 0.1, z: rvZ(map, xl), text: `${hs.name}・往北流`, cls: "river" });
+        terrLabels.push({ x: xl, z: wz(hs.west === "B" ? 1.6 : 4.4), text: "西岸", cls: "bank" }, { x: xl, z: wz(hs.west === "B" ? 4.4 : 1.6), text: "東岸", cls: "bank" });
+        terrLabels.push({ x: wx(0) - CS * 1.5, z: wz(3) + (hs.west === "B" ? 1 : -1) * RS * 1.5, text: "南・上游", cls: "bank" });
       }
       // 堰口：守在這一點才能決水，地上畫一圈
       const dm = map && map.river && map.river.dam;
@@ -3053,7 +3075,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     const css = document.createElement("style");
     css.textContent = `.z3tag{position:absolute;z-index:1;transform:translate(-50%,-100%);padding:1px 7px;border-radius:8px;font-size:12.5px;line-height:1.25;color:#fff;text-align:center;white-space:nowrap;border:2px solid #fff8;font-weight:700;text-shadow:0 1px 2px #0008}.z3tag small{display:block;font-weight:500;font-size:12px}.z3tag.B{background:#2456a6e6}.z3tag.R{background:#b83227e6}.z3tag i{font-style:normal;background:#e07b00;border-radius:999px;padding:0 6px;margin-left:4px;font-size:11px}
   .z3tag em{display:block;font-style:normal;font-size:11.5px;border-radius:6px;margin-top:1px;padding:0 4px}
-  .z3ter{position:absolute;transform:translate(-50%,-50%);font-size:11.5px;font-weight:700;padding:0 6px;border-radius:999px;white-space:nowrap;color:#fff;opacity:.92}.z3ter.hill{background:#7a5320}.z3ter.mud{background:#3f4a45}.z3ter.wood{background:#23471c}.z3ter.river{background:#12426b}.z3ter.ford{background:#2c6f9c}.z3ter.dam{background:#6b5226}.z3ter.damat{background:#7a5320}.z3ter.head{background:#6b5326}
+  .z3ter{position:absolute;transform:translate(-50%,-50%);font-size:11.5px;font-weight:700;padding:0 6px;border-radius:999px;white-space:nowrap;color:#fff;opacity:.92}.z3ter.hill{background:#7a5320}.z3ter.mud{background:#3f4a45}.z3ter.wood{background:#23471c}.z3ter.river{background:#12426b}.z3ter.ford{background:#2c6f9c}.z3ter.dam{background:#6b5226}.z3ter.damat{background:#7a5320}.z3ter.head{background:#6b5326}.z3ter.bank{background:rgba(60,44,20,.78)}
   .z3opt{position:absolute;z-index:2;transform:translate(-50%,-50%);font-size:13px;font-weight:800;color:#fff;text-shadow:0 0 3px #063,0 0 3px #063,0 1px 2px #000;white-space:nowrap}
   .z3bad{position:absolute;z-index:2;transform:translate(-50%,-50%);padding:3px 12px;border-radius:999px;font-size:15px;font-weight:800;color:#fff;border:2px solid #fff;white-space:nowrap;box-shadow:0 2px 8px #0006}`;
     document.head.appendChild(css);
@@ -4731,9 +4753,16 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
   var cmdIntro = (c) => c === "free" ? `<h2>這一局是自由指揮</h2><p>${CMD_WHY}</p><p>這一局<b>先不管這個限制</b>：每回合三軍都能各下一道令，用來熟悉操作，或和「主將親率」對照。</p><p>玩的時候可以想一想：真正的主將做不到這樣指揮，他要靠什麼讓三軍照他的意思作戰？</p>` : `<h2>你是主將，不是從天上看的玩家</h2><p>${CMD_WHY}</p><p>所以這個遊戲<b>故意不讓你每回合同時指揮三軍</b>：</p><ul class="rep">${CMD_LIST[c] || CMD_LIST.lead}</ul><p>這不是遊戲的缺陷，而是古代主將的真實處境。也因為這樣，戰前的部署、陣形和事先交代好的方案才那麼重要。</p><p class="sub">第 1 回合是開戰前的部署，三軍都能下令。整局另有一次「舉旝」，可以再同時指揮三軍。${c === "lead" ? "主將要換到別軍，得花一回合在路上。" : ""}</p>`;
   var cmdCard = (c, btns = "") => `<div class="card"><h3>指揮方式：${CMDN[c]}</h3><div class="why"><p>${CMD_WHY}</p>${c === "free" ? "<p>這一局先不管這個限制：每回合三軍都能各下一道令。</p>" : `<p>所以你每回合不能同時指揮三軍：</p><ul class="rep">${CMD_LIST[c]}</ul>`}</div>${btns}</div>`;
   var mapKinds = (map) => ["hill", "mud", "wood", "river", "ford", "dam", "head"].filter((k) => Object.values(map && map.cells || {}).includes(k));
+  // 照戰場排的地圖：哪一岸是誰
+  var histNote = (map) => {
+    const h = map && map.river && map.river.hist;
+    if (!h) return "";
+    const w = h.west === "B" ? "藍軍" : "紅軍", e = h.west === "B" ? "紅軍" : "藍軍";
+    return `<br><b>地形照濰水之戰的戰場</b>：河是${h.name}，由南往北流，上游山口在最南端。${w}在<b>西岸</b>（當年韓信的漢軍），${e}在<b>東岸</b>（當年龍且的齊楚聯軍）。河道的走向、高地和上游山口的位置，參照《中國歷代戰爭史》附圖三–九〇排的；彎的幅度放大了，渡口也調成兩邊條件相同。`;
+  };
   var mapCard = (map, btns = "") => {
     const ks = mapKinds(map), H2 = TERR_SHORT();
-    return `<div class="card"><h3>這一局的地形${ks.length ? "" : "：平原"}</h3>${ks.length ? `<ul class="rep">${ks.map((k) => `<li>${H2[k]}</li>`).join("")}</ul><p class="sub">${map && map.river ? `<b>${map.name}</b>：${riverGoal(map)}${damGoal(map)}` : "地形以戰場中心對稱，雙方條件相同。"}詳細說明在右上角「規則」。</p>` : '<p class="sub">整片都是平原，沒有地形加減成。</p>'}${btns}</div>`;
+    return `<div class="card"><h3>這一局的地形${ks.length ? "" : "：平原"}</h3>${ks.length ? `<ul class="rep">${ks.map((k) => `<li>${H2[k]}</li>`).join("")}</ul><p class="sub">${map && map.river ? `<b>${map.name}</b>：${riverGoal(map)}${damGoal(map)}${histNote(map)}` : "地形以戰場中心對稱，雙方條件相同。"}詳細說明在右上角「規則」。</p>` : '<p class="sub">整片都是平原，沒有地形加減成。</p>'}${btns}</div>`;
   };
   var strTxt = (u) => u.type === "car" ? `戰車 ${u.str * 2} 乘` : `步卒 ${u.str * 30} 人・${FORMN[u.form]}`;
   var board = $("#board");
@@ -4979,6 +5008,20 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
   }
   var setupTxt = (st) => (st.gen && CUR_CMD === "lead" ? `主將在${NM3[st.gen]}；` : "") + ["L", "M", "R"].map((n) => `${NM3[n]}：${st.car === n ? "戰車 6 乘" : `步卒 ${st.inf[n].n * 30} 人・${FORMN[st.inf[n].form]}`}`).join("；");
   // 河川地圖的戰後講評：照文獻的三個層次（阻絕、半渡而擊、以水佐攻），看雙方各自怎麼用這條河，並指出錯過的時機
+  // 史實對照：在同一張地圖上畫出韓信的打法（壅水、渡河、佯退、楚軍追擊、決水、還擊）。只在戰後講評出現
+  function histCard(map0) {
+    const h = map0 && map0.river && map0.river.hist;
+    if (!h) return "";
+    const g = geom(false), W = h.west === "B", yy = (y) => W ? y : 6 - y, cw = W ? BLUE : RED, ce = W ? RED : BLUE;
+    const A = (x0, y0, x1, y1, col, o) => ({ from: [x0, yy(y0)], to: [x1, yy(y1)], col, w: 7, s0: 0, e0: 16, ...o || {} });
+    const arrows = [A(1.8, 1.7, 1.8, 3.95, cw), A(2, 3.95, 2, 1.75, cw, { dash: true, w: 6 }), A(2.2, 4.7, 2.2, 2.7, ce), A(0.35, 3.25, 0.95, 3.85, "#12426b", { w: 8 }), A(1.1, 3.9, 1.75, 3.25, "#12426b", { w: 8 }), A(1, 2.15, 1.7, 2.45, cw, { w: 6 }), A(3, 1.2, 2.35, 2.2, cw, { w: 6 })];
+    const dots = [[1, 0, 2.5], [2, 1.62, 2.6], [3, 2, 1.45], [4, 2.38, 4.2], [5, 0.72, 3.9], [6, 1.15, 1.85], [6, 3.05, 1.55]];
+    let svg = boardSvg({ map: map0, units: [], arrows, flip: false });
+    svg = svg.replace(/<\/svg>$/, dots.map(([n, x, y]) => `<circle cx="${g.px(x)}" cy="${g.py(yy(y))}" r="14" fill="#fff" stroke="#3a2c14" stroke-width="2.5"/><text x="${g.px(x)}" y="${g.py(yy(y)) + 6}" text-anchor="middle" font-size="17" font-weight="800" fill="#3a2c14">${n}</text>`).join("") + "</svg>");
+    return `<div class="card"><h3>史實對照：韓信在這張地圖上怎麼打</h3><p class="sub">${W ? "藍" : "紅"}色箭頭是西岸的漢軍，${W ? "紅" : "藍"}色是東岸的齊楚聯軍，深藍色是大水。虛線是佯退。</p><div style="max-width:440px;margin:6px auto">${svg}</div>
+    <ol class="rep"><li>韓信夜裡派人到上游河面狹窄的地方，用一萬多個沙囊把${h.name}堵住，下游水位下降。</li><li>漢軍涉水過河，攻擊東岸的龍且。</li><li>假裝打不贏，退回西岸（誘敵）。</li><li>龍且說「固知信怯也」，率軍涉水追擊。</li><li>楚軍渡到一半，韓信叫人決開沙囊，大水沖下來，把楚軍隔在東西兩岸。</li><li>漢軍全軍回頭，圍攻已經過河的楚軍，龍且戰死；留在東岸的楚軍潰散。</li></ol>
+    <p class="sub">依據：《史記・淮陰侯列傳》；《中國歷代戰爭史》第三冊第五卷第七章，頁 73、附圖三–九〇。地圖上彎的幅度放大了；壅水處在遊戲裡放在中線上，離雙方一樣遠，史實是漢軍控制的。</p></div>`;
+  }
   function riverStats(fin) {
     const map0 = fin.logs && fin.logs[0] && fin.logs[0].map0 || fin.S && fin.S.map;
     if (!map0 || !map0.river || !fin.snaps || !fin.snaps.length) return null;
@@ -5043,7 +5086,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       } else if (dm) li.push(`<li><b>三、以水佐攻</b>：這張地圖的堰在${SN2[en]}手上。</li>`);
       return `<div class="style ${sd === "B" ? "sb" : "sr"}"><p>${tag(sd)}　<b class="big2">${LV[x.level]}</b></p><ul class="rep rv">${li.join("")}</ul></div>`;
     };
-    return `<div class="card"><h3>這條河，雙方各用到第幾層</h3><p class="sub">河在戰場上有三層用法，一層比一層主動：<b>一、憑河阻絕</b>，讓對方過不來；<b>二、半渡而擊</b>，等對方渡到一半、陣還沒列好時打它，或者引它下水；<b>三、以水佐攻</b>，先佔上游壅水，等對方半渡時決水沖擊。</p>${one("B")}${one("R")}
+    return `${histCard(map0)}<div class="card"><h3>這條河，雙方各用到第幾層</h3><p class="sub">河在戰場上有三層用法，一層比一層主動：<b>一、憑河阻絕</b>，讓對方過不來；<b>二、半渡而擊</b>，等對方渡到一半、陣還沒列好時打它，或者引它下水；<b>三、以水佐攻</b>，先佔上游壅水，等對方半渡時決水沖擊。</p>${one("B")}${one("R")}
     <p class="quote">「絕水必遠水；客絕水而來，勿迎之於水內，令半濟而擊之，利。」（《孫子・行軍》）<br><span class="sub">白話：渡過河之後要離河遠一點；敵人渡河來攻，不要在水裡迎擊，等它渡到一半再打最有利。</span></p>${dm ? '<p class="quote">「乃夜令人為萬餘囊，滿盛沙，壅水上流，引軍半渡，擊龍且，詳（佯）不勝，還走。…信使人決壅囊，水大至。」（《史記・淮陰侯列傳》）<br><span class="sub">白話：韓信連夜叫人做了一萬多個沙囊，在上游把河堵住，再帶兵渡到一半去打龍且，假裝打不贏往回跑；龍且追進河裡，韓信就叫人決開沙囊，大水沖了下來。</span></p><p class="quote">「韓信為圖將敵軍分而為二，以爭取決戰兵力之優勢，乃夜令人為萬餘囊盛沙，以壅塞濰水之上流，然後引軍涉水擊龍且陣。…信俟龍且軍半渡，乃使人決壅囊，於是上流之水奔騰而至，將龍且軍沖隔於東西兩岸，信乃揮其全軍猛烈還擊，遂大破之。」（《中國歷代戰爭史》第三冊，第五卷第七章〈韓信襲齊及濰水之戰〉，頁 73，附圖三–九〇）<br><span class="sub">重點：決水不只是沖走水裡的人。大水把龍且的軍隊切成兩半，已經過河的回不去、沒過河的過不來，韓信用全軍去打過了河的那一半。所以遊戲裡決水之後，整條河有 ' + P.floodRounds + ' 回合過不去。</span></p>' : ""}</div>`;
   }
   function finalHtml(fin) {
@@ -5404,7 +5447,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       const st = setup, sent = V && V.mySetup && JSON.stringify(V.mySetup) === JSON.stringify(st);
       const inf = ["L", "M", "R"].filter((n) => n !== st.car);
       const mapOn = (m) => V && V.mapMode === m ? " on" : "";
-      const mapBtns = soloHost && !sent ? `<p class="sub"><b>換地圖</b>（河川地圖有四張）：</p><div class="row"><button class="btn${mapOn("river4")}" data-map="river4">河川：夾水對陣（雙方條件相同，有上游山口）</button><button class="btn${mapOn("river3")}" data-map="river3">河川：濰水（紅軍渡河，藍軍可決水）</button><button class="btn${mapOn("river")}" data-map="river">河川：泓水（藍軍渡河）</button><button class="btn${mapOn("river2")}" data-map="river2">河川：夾水而陳</button><button class="btn${mapOn("random")}" data-map="random">${V && V.mapMode === "random" ? "再換一張隨機地形" : "隨機地形（高地、泥淖、樹林）"}</button><button class="btn${mapOn("plain")}" data-map="plain">純平原</button></div>` : "";
+      const mapBtns = soloHost && !sent ? `<p class="sub"><b>換地圖</b>（河川地圖有四張）：</p><div class="row"><button class="btn${mapOn("river4")}" data-map="river4">河川：夾水對陣（濰水的地形，雙方條件相同）</button><button class="btn${mapOn("river3")}" data-map="river3">河川：濰水舊版（藍軍一開始就有堰）</button><button class="btn${mapOn("river")}" data-map="river">河川：泓水（藍軍渡河）</button><button class="btn${mapOn("river2")}" data-map="river2">河川：夾水而陳</button><button class="btn${mapOn("random")}" data-map="random">${V && V.mapMode === "random" ? "再換一張隨機地形" : "隨機地形（高地、泥淖、樹林）"}</button><button class="btn${mapOn("plain")}" data-map="plain">純平原</button></div>` : "";
       const cm = cmdOf();
       const cmdBtns = soloHost && !sent ? `<div class="row">${["lead", "flag", "free"].map((c) => `<button class="btn pick ${cm === c ? "on" : ""}" data-cmd="${c}">${CMDN[c]}${c === "lead" ? "<small>建議</small>" : c === "flag" ? "<small>更嚴格</small>" : "<small>熟悉操作用</small>"}</button>`).join("")}</div>` : "";
       const genPick = cm === "lead" ? `<h3>主將在哪一軍</h3><div class="row">${["L", "M", "R"].map((n) => `<button class="btn pick ${(st.gen || "M") === n ? "on" : ""}" data-gen="${n}">${NM3[n]}</button>`).join("")}</div>
@@ -5784,7 +5827,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       if (review.active && review.render()) return;
       const last = H.logs.length ? H.logs[H.logs.length - 1] : null;
       let extra = "";
-      if (H.phase === "setup") extra = `<p><b>指揮方式</b>：${CMDN[H.cmd || "lead"]}</p><div class="row">${["lead", "flag", "free"].map((c) => `<button class="btn pick ${(H.cmd || "lead") === c ? "on" : ""}" data-a="cmd-${c}">${CMDN[c]}${c === "lead" ? "<small>建議</small>" : c === "flag" ? "<small>更嚴格</small>" : "<small>熟悉操作用</small>"}</button>`).join("")}</div><p class="sub">主將親率：主將所在的一軍，再對另一軍下令，第三軍照方案。金鼓一旗：只有一面旗，其餘只聽金鼓。自由指揮：三軍每回合都能下令。開戰後不能換。</p><p><b>地形</b>：${H.map && H.map.river ? `${H.map.name}（河川）：${riverGoal(H.map)}${damGoal(H.map)}` : mapKinds(H.map).length ? mapKinds(H.map).map((k) => TERRAIN[k].name).join("、") + "（隨機）" : "純平原"}</p><div class="row"><button class="btn" data-a="map-random">換一張地圖</button><button class="btn" data-a="map-plain">純平原</button><button class="btn ${H.mapMode === "river" ? "on" : ""}" data-a="map-river">河川：泓水（藍軍渡河）</button><button class="btn ${H.mapMode === "river2" ? "on" : ""}" data-a="map-river2">河川：夾水而陳</button><button class="btn ${H.mapMode === "river3" ? "on" : ""}" data-a="map-river3">河川：濰水（紅軍渡河，藍軍可決水）</button><button class="btn ${H.mapMode === "river4" ? "on" : ""}" data-a="map-river4">河川：夾水對陣（雙方條件相同，有上游山口）</button></div><p class="sub">換地圖後，已送出的布陣仍然有效；同學的畫面會立刻換成新地形，可以請他們再調整。</p><p>${tag("blue")}　${H.setups.blue ? setupTxt(H.setups.blue) : "尚未送出"}</p><p>${tag("red")}　${H.setups.red ? setupTxt(H.setups.red) : "尚未送出"}</p><div class="row"><span>回合上限</span><button class="btn rnd" data-a="max-">－</button><b class="num">${H.maxRounds}</b><button class="btn rnd" data-a="max+">＋</button></div>`;
+      if (H.phase === "setup") extra = `<p><b>指揮方式</b>：${CMDN[H.cmd || "lead"]}</p><div class="row">${["lead", "flag", "free"].map((c) => `<button class="btn pick ${(H.cmd || "lead") === c ? "on" : ""}" data-a="cmd-${c}">${CMDN[c]}${c === "lead" ? "<small>建議</small>" : c === "flag" ? "<small>更嚴格</small>" : "<small>熟悉操作用</small>"}</button>`).join("")}</div><p class="sub">主將親率：主將所在的一軍，再對另一軍下令，第三軍照方案。金鼓一旗：只有一面旗，其餘只聽金鼓。自由指揮：三軍每回合都能下令。開戰後不能換。</p><p><b>地形</b>：${H.map && H.map.river ? `${H.map.name}（河川）：${riverGoal(H.map)}${damGoal(H.map)}` : mapKinds(H.map).length ? mapKinds(H.map).map((k) => TERRAIN[k].name).join("、") + "（隨機）" : "純平原"}</p><div class="row"><button class="btn" data-a="map-random">換一張地圖</button><button class="btn" data-a="map-plain">純平原</button><button class="btn ${H.mapMode === "river" ? "on" : ""}" data-a="map-river">河川：泓水（藍軍渡河）</button><button class="btn ${H.mapMode === "river2" ? "on" : ""}" data-a="map-river2">河川：夾水而陳</button><button class="btn ${H.mapMode === "river3" ? "on" : ""}" data-a="map-river3">河川：濰水舊版（藍軍一開始就有堰）</button><button class="btn ${H.mapMode === "river4" ? "on" : ""}" data-a="map-river4">河川：夾水對陣（濰水的地形，雙方條件相同）</button></div><p class="sub">換地圖後，已送出的布陣仍然有效；同學的畫面會立刻換成新地形，可以請他們再調整。</p><p>${tag("blue")}　${H.setups.blue ? setupTxt(H.setups.blue) : "尚未送出"}</p><p>${tag("red")}　${H.setups.red ? setupTxt(H.setups.red) : "尚未送出"}</p><div class="row"><span>回合上限</span><button class="btn rnd" data-a="max-">－</button><b class="num">${H.maxRounds}</b><button class="btn rnd" data-a="max+">＋</button></div>`;
       if (H.phase === "play") extra = (H.S.gen ? `<p class="sub">主將位置：${["blue", "red"].map((s) => SN[s] + (H.S.gen[SK[s]].at ? "在" + NM3[H.S.gen[SK[s]].at] : "轉移中")).join("；")}</p>` : "") + ["blue", "red"].map((s) => `<p>${tag(s)}　${H.ords[s] ? esc(ordTxt(s, H.ords[s])) : "尚未下令"}</p>`).join("");
       panel.innerHTML = `<div class="card">${controls()}${extra}
       <div class="row"><button class="btn" data-a="bot-blue">電腦代下：藍軍</button><button class="btn" data-a="bot-red">電腦代下：紅軍</button></div>

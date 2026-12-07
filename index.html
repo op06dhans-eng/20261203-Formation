@@ -2013,35 +2013,229 @@ input[type=checkbox]{width:22px;height:22px}
       SL.push([new T.BoxGeometry(4 * s, 2 * s, 3 * s).rotateY(ry).translate(x, s, z), 0xcdbb8c]);
       SL.push([new T.CylinderGeometry(0.01, 2.6 * s, 1.7 * s, 4).rotateY(Math.PI / 4).scale(1.25, 1, 0.95).rotateY(ry).translate(x, 2.85 * s, z), 0x8a6f3c]);
     }
-    // 營寨：一圈木柵、兩排軍帳、兩座望樓，帳前插著自己的旗
+    // 營寨：尖頭木柵、轅門、四角望樓、中軍大帳、一排排圓頂軍帳、兵器架、戰鼓、炊煙的灶、馬樁、糧車、拒馬、哨兵
+    // 先照藍軍那一側（z 為正）擺，紅軍那一側整個轉半圈
     function camp(SL, side, zs) {
-      const col = side === "B" ? 0x2456a6 : 0xb83227, z0 = zs * (wz(0) + 30), z1 = zs * (wz(0) + 62), xw = 58;
-      const stake = (x, z) => SL.push([new T.BoxGeometry(0.5, 2.4, 0.5).translate(x, 1.2, z), (x + z & 1) ? 0x6b4a2a : 0x7a5632]);
-      for (let x = -xw; x <= xw; x += 1.5) {
-        if (Math.abs(x) > 7) stake(x, z0);
-        stake(x, z1);
+      const col = side === "B" ? 0x2456a6 : 0xb83227, dim = side === "B" ? 0x1d3f7a : 0x8e241b, Z0 = wz(0) + 30, DEP = 42, XW = 58, L = [];
+      const WOOD = 0x6b4a2a, WOOD2 = 0x7a5632, DARK = 0x4a3220, CANV = 0xa89d7e, CANV2 = 0x988c6c, IRON = 0x3a3a3a;
+      let sd = side === "B" ? 31 : 57;
+      const rr = (a, b) => a + (sd = sd * 16807 % 2147483647) / 2147483647 * (b - a);
+      // u：左右，v：從柵門往營裡走多深
+      const box = (w, h, d, u, y, v, c, ry, rx) => {
+        const g = new T.BoxGeometry(w, h, d);
+        if (rx) g.rotateX(rx);
+        if (ry) g.rotateY(ry);
+        L.push([g.translate(u, y, Z0 + v), c]);
+      };
+      const cyl = (r1, r2, h, n, u, y, v, c, rz, ry) => {
+        const g = new T.CylinderGeometry(r1, r2, h, n);
+        if (rz) g.rotateZ(rz);
+        if (ry) g.rotateY(ry);
+        L.push([g.translate(u, y, Z0 + v), c]);
+      };
+      const flag = (u, v, h, w, c) => {
+        box(0.16, h, 0.16, u, h / 2, v, DARK);
+        box(w, w * 0.62, 0.08, u + w / 2 + 0.1, h - w * 0.36, v, c);
+      };
+      // 踩實的營地
+      box(XW * 2 + 2, 0.08, DEP + 2, 0, 0.04, DEP / 2, 0x5c5038);
+      box(9, 0.1, DEP - 4, 0, 0.05, DEP / 2 - 1, 0x6a5c40);
+      // 木柵：一根一根削尖的木樁，中間橫兩道欄
+      const stake = (u, v) => cyl(0.05, 0.27, rr(2.5, 3), 5, u, 1.4, v, (u * 3 + v & 1) ? WOOD : WOOD2);
+      for (let u = -XW; u <= XW; u += 1.15) {
+        if (Math.abs(u) > 6.5) stake(u, 0);
+        stake(u, DEP);
       }
-      for (let z = Math.min(z0, z1); z <= Math.max(z0, z1); z += 1.5) {
-        stake(-xw, z);
-        stake(xw, z);
+      for (let v = 1.15; v < DEP; v += 1.15) {
+        stake(-XW, v);
+        stake(XW, v);
       }
-      for (const r of [0, 1]) for (let i = -4; i <= 4; i++) {
-        if (r === 0 && i === 0) continue;
-        const x = i * 12 + (r ? 5 : 0), z = z0 + zs * (9 + r * 13), s = r ? 1.25 : 1;
-        SL.push([new T.ConeGeometry(3 * s, 3.4 * s, 6).translate(x, 1.7 * s, z), r ? 0xe6dbb8 : 0xd9cca4]);
-        SL.push([new T.BoxGeometry(0.9 * s, 1.5 * s, 0.2).translate(x, 0.75 * s, z - zs * 2.5 * s), 0x4a3a2a]);
-        if ((i + r) % 2 === 0) {
-          SL.push([new T.BoxGeometry(0.16, 5.6, 0.16).translate(x + 3.4, 2.8, z), 0x4a3220]);
-          SL.push([new T.BoxGeometry(1.9, 1.2, 0.08).translate(x + 4.4, 4.9, z), col]);
+      for (const y of [0.9, 1.9]) {
+        for (const sg of [-1, 1]) box(XW - 6.5, 0.16, 0.16, sg * (XW + 6.5) / 2, y, 0.3, DARK);
+        box(XW * 2, 0.16, 0.16, 0, y, DEP - 0.3, DARK);
+        for (const sg of [-1, 1]) box(0.16, 0.16, DEP, sg * (XW - 0.3), y, DEP / 2, DARK);
+      }
+      // 轅門：兩根大柱、橫樑、小屋頂，掛一塊自己顏色的匾，兩旁立大旗和火盆
+      for (const sg of [-1, 1]) {
+        box(0.8, 7.4, 0.8, sg * 6.4, 3.7, 0, DARK);
+        box(0.5, 5, 0.5, sg * 6.4, 2.5, 1.6, WOOD, 0, 0.3);
+        flag(sg * 9.2, -1.2, 9.5, 3.4, col);
+        cyl(0.5, 0.3, 0.5, 6, sg * 4.6, 1.5, -1.6, IRON);
+        cyl(0.08, 0.08, 1.3, 4, sg * 4.6, 0.65, -1.6, IRON);
+        L.push([new T.ConeGeometry(0.34, 0.9, 5).translate(sg * 4.6, 2.2, Z0 - 1.6), 0xff8a2a]);
+      }
+      box(14.6, 0.6, 0.9, 0, 6.6, 0, DARK);
+      box(15.4, 0.3, 0.6, 0, 7.5, 0, WOOD);
+      L.push([new T.ConeGeometry(2.2, 1.3, 4).rotateY(Math.PI / 4).scale(3.9, 1, 0.9).translate(0, 8.3, Z0), 0x4a5a52]);
+      box(4.2, 1.5, 0.2, 0, 5.5, -0.5, dim);
+      box(3.6, 1, 0.24, 0, 5.5, -0.56, 0xd6a94e);
+      // 四角望樓，樓上各有一名哨兵
+      const man = (u, y, v, ry) => {
+        box(0.5, 0.75, 0.3, u, y + 1.15, v, col, ry);
+        box(0.42, 0.62, 0.26, u, y + 0.45, v, 0x3a3226, ry);
+        box(0.32, 0.32, 0.32, u, y + 1.72, v, 0xd9b08c, ry);
+        box(0.4, 0.2, 0.4, u, y + 1.94, v, IRON, ry);
+        box(0.07, 3, 0.07, u + 0.36, y + 1.5, v, DARK);
+        L.push([new T.ConeGeometry(0.1, 0.4, 4).translate(u + 0.36, y + 3.2, Z0 + v), 0xdfe6e8]);
+      };
+      for (const [sx, v] of [[-1, 0], [1, 0], [-1, DEP], [1, DEP]]) {
+        const u = sx * (XW - 1);
+        for (const [du, dv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(0.36, 8.4, 0.36, u + du * 1.5, 4.2, v + dv * 1.5, 0x5a3f24);
+        for (const y of [2.6, 5]) {
+          box(3.3, 0.16, 0.16, u, y, v - 1.5, DARK);
+          box(3.3, 0.16, 0.16, u, y, v + 1.5, DARK);
+          box(0.16, 0.16, 3.3, u - 1.5, y, v, DARK);
+          box(0.16, 0.16, 3.3, u + 1.5, y, v, DARK);
+        }
+        box(4.2, 0.3, 4.2, u, 7.4, v, WOOD2);
+        for (const [du, dv, w, d] of [[0, -2, 4.2, 0.2], [0, 2, 4.2, 0.2], [-2, 0, 0.2, 4.2], [2, 0, 0.2, 4.2]]) box(w, 1, d, u + du, 8.05, v + dv, WOOD);
+        for (const [du, dv] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) box(0.2, 2.6, 0.2, u + du * 1.9, 8.9, v + dv * 1.9, DARK);
+        L.push([new T.ConeGeometry(3.5, 1.7, 4).rotateY(Math.PI / 4).translate(u, 11, Z0 + v), 0x4a5a52]);
+        box(4.9, 0.16, 4.9, u, 10.2, v, 0x39463f);
+        man(u, 7.55, v, 0);
+        flag(u + 1.7, v + 1.7, 14, 2.6, col);
+      }
+      for (const sg of [-1, 1]) man(sg * 5, 0.08, -2.4, 0);
+      // 中軍大帳：方形的大帳，四面圍幔滾一道自己顏色的邊，帳前立帥旗
+      {
+        const u = 0, v = 27;
+        box(15, 3.4, 10, u, 1.7, v, CANV);
+        box(15.2, 0.5, 10.2, u, 3.2, v, dim);
+        box(15.2, 0.3, 10.2, u, 0.5, v, dim);
+        L.push([new T.ConeGeometry(7.2, 4.4, 4).rotateY(Math.PI / 4).scale(1.5, 1, 1).translate(u, 5.6, Z0 + v), 0x8a7d5e]);
+        cyl(0.12, 0.12, 1.6, 5, u, 8.4, v, 0xd6a94e);
+        box(3.4, 2.6, 0.2, u, 1.3, v - 5.02, 0x3a2e22);
+        for (const sg of [-1, 1]) {
+          box(0.24, 4.4, 0.24, u + sg * 2.4, 2.2, v - 6.4, DARK);
+          box(1.5, 0.12, 1, u + sg * 5, 0.9, v - 7, WOOD);
+        }
+        box(5.2, 0.16, 2.6, u, 4.5, v - 6.2, dim);
+        box(4.6, 0.1, 3.4, u, 0.12, v - 7.2, 0x8e241b);
+        flag(u - 9.5, v - 6, 13, 4.2, col);
+        flag(u + 9.5, v - 6, 13, 4.2, col);
+      }
+      // 軍帳：圓牆、尖頂，帳門朝中間的大路
+      const tent = (u, v, s) => {
+        cyl(2.5 * s, 2.6 * s, 1.5 * s, 9, u, 0.75 * s, v, CANV2);
+        cyl(2.56 * s, 2.56 * s, 0.22 * s, 9, u, 1.45 * s, v, dim);
+        L.push([new T.ConeGeometry(2.95 * s, 2.1 * s, 9).translate(u, 2.55 * s, Z0 + v), CANV]);
+        cyl(0.07, 0.07, 0.9 * s, 4, u, 3.9 * s, v, DARK);
+        const a = Math.atan2(-u, 12);
+        box(1.05 * s, 1.3 * s, 0.2, u + Math.sin(a) * 2.5 * s, 0.65 * s, v + Math.cos(a) * 2.5 * s, 0x3a2e22, a);
+        for (let k = 0; k < 5; k++) {
+          const b = k / 5 * TAU + 0.4;
+          box(0.06, 1.7 * s, 0.06, u + Math.cos(b) * 3.3 * s, 0.75 * s, v + Math.sin(b) * 3.3 * s, 0xcabb90, -b, 0.9);
+        }
+      };
+      const TENTS = [];
+      for (const sg of [-1, 1]) {
+        for (const u of [17, 28.5, 40, 50.5]) TENTS.push([sg * u, 8.5]);
+        for (const u of [22, 33.5]) TENTS.push([sg * u, 20]);
+        TENTS.push([sg * 15, 36], [sg * 26.5, 34]);
+      }
+      TENTS.push([-45, 20], [-38, 33], [-50, 33]);
+      TENTS.forEach(([u, v], i) => {
+        tent(u, v, 1 + (i * 37 % 10) / 55);
+        if (i % 3 === 0) flag(u + 3.4, v + 1.5, 6, 1.8, col);
+      });
+      // 兵器架：橫桿上靠著一排長矛、戈
+      for (const [u, v] of [[-10.5, 5], [10.5, 5], [-9, 15]]) {
+        for (const sg of [-1, 1]) {
+          box(0.16, 2.3, 0.16, u + sg * 2.2, 1.1, v - 0.4, DARK, 0, 0.25);
+          box(0.16, 2.3, 0.16, u + sg * 2.2, 1.1, v + 0.4, DARK, 0, -0.25);
+        }
+        box(4.8, 0.14, 0.14, u, 2.1, v, WOOD);
+        for (let k = 0; k < 7; k++) {
+          box(0.07, 4, 0.07, u - 2 + k * 0.66, 1.95, v + 0.5, 0x5a4030, 0, -0.22);
+          L.push([new T.ConeGeometry(0.11, 0.45, 4).rotateX(-0.22).translate(u - 2 + k * 0.66, 4.05, Z0 + v + 0.05), 0xdfe6e8]);
         }
       }
-      for (const sx of [-1, 1]) {
-        const x = sx * (xw - 1), z = z0;
-        for (const [dx, dz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) SL.push([new T.BoxGeometry(0.34, 8, 0.34).translate(x + dx * 1.3, 4, z + dz * 1.3), 0x5a3f24]);
-        SL.push([new T.BoxGeometry(3.6, 0.3, 3.6).translate(x, 7.2, z), 0x7a5632]);
-        SL.push([new T.BoxGeometry(3.6, 0.9, 0.2).translate(x, 7.8, z - 1.7), 0x6b4a2a], [new T.BoxGeometry(3.6, 0.9, 0.2).translate(x, 7.8, z + 1.7), 0x6b4a2a]);
-        SL.push([new T.ConeGeometry(3.1, 1.5, 4).rotateY(Math.PI / 4).translate(x, 10.2, z), 0x4a5a52]);
-        SL.push([new T.BoxGeometry(0.16, 4, 0.16).translate(x, 12, z), 0x4a3220], [new T.BoxGeometry(2.4, 1.5, 0.08).translate(x + 1.3, 13.2, z), col]);
+      // 戰鼓：朱紅的大鼓橫架在木架上
+      {
+        const u = 11, v = 12;
+        L.push([new T.CylinderGeometry(1.3, 1.3, 1.5, 12).rotateX(Math.PI / 2).translate(u, 2.2, Z0 + v), 0x9c2f23]);
+        for (const sg of [-1, 1]) {
+          L.push([new T.CylinderGeometry(1.22, 1.22, 0.08, 12).rotateX(Math.PI / 2).translate(u, 2.2, Z0 + v + sg * 0.78), 0xe8dcb8]);
+          box(0.2, 2.4, 0.2, u + sg * 1.5, 1.2, v, DARK, 0, 0);
+          box(0.2, 1.8, 0.2, u + sg * 1.5, 0.8, v - 0.9, DARK, 0, 0.5);
+          box(0.2, 1.8, 0.2, u + sg * 1.5, 0.8, v + 0.9, DARK, 0, -0.5);
+        }
+        box(3.2, 0.18, 0.18, u, 1, v, DARK);
+      }
+      // 灶：一圈石頭、柴、火，上面三腳架吊一口釜
+      for (const [u, v] of [[-22, 14.5], [28, 14.5], [-33, 27], [20, 28], [-9, 34]]) {
+        for (let k = 0; k < 7; k++) {
+          const b = k / 7 * TAU;
+          box(0.45, 0.32, 0.4, u + Math.cos(b) * 0.95, 0.2, v + Math.sin(b) * 0.95, k % 2 ? 0x8a8170 : 0x6f6753, b);
+        }
+        box(1.3, 0.16, 0.16, u, 0.2, v, 0x3a2a1a, 0.6);
+        box(1.3, 0.16, 0.16, u, 0.2, v, 0x3a2a1a, -0.6);
+        L.push([new T.ConeGeometry(0.42, 1.1, 5).translate(u, 0.8, Z0 + v), 0xff8a2a], [new T.ConeGeometry(0.22, 0.8, 5).translate(u + 0.15, 0.85, Z0 + v + 0.1), 0xffd24a]);
+        for (let k = 0; k < 3; k++) {
+          const b = k / 3 * TAU + 0.3;
+          box(0.08, 2.9, 0.08, u + Math.cos(b) * 0.65, 1.3, v + Math.sin(b) * 0.65, IRON, -b, 0.45);
+        }
+        L.push([new T.SphereGeometry(0.42, 7, 5).scale(1, 0.8, 1).translate(u, 1.75, Z0 + v), 0x2e2e2e]);
+      }
+      // 馬樁：一道橫欄拴著幾匹馬，旁邊一個水槽
+      {
+        const u0 = 41, v0 = 21;
+        box(13, 0.18, 0.18, u0 + 5, 1.5, v0, DARK);
+        for (const du of [-1.4, 5, 11.4]) box(0.24, 1.6, 0.24, u0 + du, 0.8, v0, DARK);
+        for (let k = 0; k < 5; k++) {
+          const u = u0 + k * 2.6, v = v0 + 1.9, c = [0x6b4a2e, 0x8a6a48, 0x3e2e22, 0xb89a72, 0x5a4030][k];
+          box(0.62, 0.72, 1.75, u, 1.3, v, c);
+          box(0.34, 0.85, 0.4, u, 1.85, v - 0.85, c, 0, 0.5);
+          box(0.3, 0.34, 0.66, u, 2.28, v - 1.3, c);
+          box(0.1, 0.5, 0.5, u, 1.95, v - 0.6, 0x2a2018);
+          box(0.12, 0.7, 0.12, u, 1.1, v + 0.95, 0x2a2018, 0, -0.4);
+          for (const [du, dv] of [[-0.22, -0.65], [0.22, -0.65], [-0.22, 0.65], [0.22, 0.65]]) box(0.16, 0.95, 0.18, u + du, 0.47, v + dv, c);
+        }
+        box(4.4, 0.5, 0.9, u0 + 5, 0.3, v0 - 1.5, WOOD);
+        box(4, 0.1, 0.6, u0 + 5, 0.52, v0 - 1.5, 0x6fa6b8);
+      }
+      // 輜重：糧車、一袋一袋的糧、木桶
+      {
+        for (const [u, v, ry] of [[40, 33.5, 0.15], [47.5, 35, -0.3], [33, 36.5, 1.4]]) {
+          const add = (geo, c) => {
+            geo.rotateY(ry).translate(u, 0, Z0 + v);
+            L.push([geo, c]);
+          };
+          add(new T.BoxGeometry(2.4, 0.25, 4.2).translate(0, 1.15, 0), WOOD2);
+          add(new T.BoxGeometry(2.4, 0.9, 0.16).translate(0, 1.7, -2.05), WOOD);
+          add(new T.BoxGeometry(2.4, 0.9, 0.16).translate(0, 1.7, 2.05), WOOD);
+          add(new T.BoxGeometry(0.16, 0.9, 4.2).translate(-1.15, 1.7, 0), WOOD);
+          add(new T.BoxGeometry(0.16, 0.9, 4.2).translate(1.15, 1.7, 0), WOOD);
+          for (const sg of [-1, 1]) {
+            add(new T.CylinderGeometry(1.05, 1.05, 0.18, 12).rotateZ(Math.PI / 2).translate(sg * 1.45, 1.05, 0.3), DARK);
+            add(new T.BoxGeometry(0.14, 0.14, 3.4).rotateX(0.16).translate(sg * 0.7, 0.9, -3.6), DARK);
+          }
+          add(new T.BoxGeometry(1.9, 0.7, 3.4).translate(0, 1.75, 0), 0xd9cba0);
+          add(new T.BoxGeometry(1.5, 0.5, 2.6).translate(0, 2.3, 0.1), 0xcdbd90);
+        }
+        for (let k = 0; k < 14; k++) {
+          const lay = k < 8 ? 0 : k < 12 ? 1 : 2, i = lay === 0 ? k : lay === 1 ? k - 8 : k - 12, n = lay === 0 ? 4 : 2;
+          box(1.5, 0.62, 1, 51 - lay * 0.4 + (i % n) * 1.55 - (lay ? 0 : 2.4), 0.36 + lay * 0.62, 27.5 + Math.floor(i / n) * 1.1 + lay * 0.5, k % 2 ? 0xd9cba0 : 0xc9b98a, rr(-0.15, 0.15));
+        }
+        for (const [u, v] of [[36, 28.5], [37.7, 28.2], [36.9, 29.9], [43, 28.6]]) {
+          cyl(0.62, 0.55, 1.5, 8, u, 0.83, v, 0x7a5632);
+          cyl(0.66, 0.66, 0.12, 8, u, 1.2, v, IRON);
+          cyl(0.63, 0.63, 0.12, 8, u, 0.45, v, IRON);
+        }
+      }
+      // 拒馬：柵門兩側，削尖的木頭交叉架在橫木上
+      for (const sg of [-1, 1]) for (let j = 0; j < 4; j++) {
+        const u = sg * (16 + j * 10.5), v = -4.2;
+        box(6.4, 0.24, 0.24, u, 1, v, DARK);
+        for (let k = 0; k < 5; k++) {
+          box(0.16, 3, 0.16, u - 2.6 + k * 1.3, 1, v, WOOD, 0, 0.75);
+          box(0.16, 3, 0.16, u - 2.6 + k * 1.3, 1, v, WOOD2, 0, -0.75);
+        }
+      }
+      for (const [u, v] of [[-18, 0.3], [18, 0.3], [-34, 0.3], [34, 0.3], [-46, 0.3], [46, 0.3]]) flag(u, v, 6.5, 2, col);
+      for (const e of L) {
+        if (zs < 0) e[0].rotateY(Math.PI);
+        SL.push(e);
       }
     }
     function setScenery(map) {
@@ -2055,7 +2249,7 @@ input[type=checkbox]{width:22px;height:22px}
       // 離河多遠：山口以上是窄水道，以下是大河（沒有河的地圖就是無限遠）
       const fromRiver = (x, z) => !RL2 ? 1e9 : RL2.head && x < RL2.X + CS * 0.4 ? Math.abs(z - RL2.cz(x)) - 3 : Math.abs(z - RL2.cz(x)) - RS * 0.36;
       const onBoard = (x, z, m) => Math.abs(x) < CS * 2.5 + m && Math.abs(z) < RS * 3.5 + m;
-      const inCamp = (x, z, m) => Math.abs(x) < 60 + m && Math.abs(z) > wz(0) + 10 - m && Math.abs(z) < wz(0) + 64 + m;
+      const inCamp = (x, z, m) => Math.abs(x) < 60 + m && Math.abs(z) > wz(0) + 10 - m && Math.abs(z) < wz(0) + 76 + m;
       const SL = [], HL = { pos: [], col: [] }, knolls = [];
       // 小丘：戰場外面一座一座圓頭的土丘，丘上長松
       for (let i = 0, tries = 0; i < 20 && tries < 400; tries++) {

@@ -75,7 +75,7 @@ p{margin:6px 0}.sub{color:var(--mut);font-size:14px}
 .aud .ar i{font-style:normal;color:#7a7361}
 .recbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .rectxt{width:100%;height:46vh;font-size:13px;line-height:1.5;box-sizing:border-box;border:1px solid #cdc6b2;border-radius:8px;padding:8px}
-.engc{display:inline-block;background:#6b5d3a;color:#fff;border-radius:6px;padding:0 7px;font-size:13px;font-weight:700;margin-left:6px}
+.frmk{display:inline-block;background:#efe6cf;color:#5b4a1e;border-radius:6px;padding:0 7px;font-size:13px;font-weight:700;margin-left:6px}.btn.op small.frmb{display:block;font-size:12px;font-weight:600;opacity:.8}.engc{display:inline-block;background:#6b5d3a;color:#fff;border-radius:6px;padding:0 7px;font-size:13px;font-weight:700;margin-left:6px}
 .why{border-left:5px solid #8a1c14;background:#fdf6ee;border-radius:8px;padding:8px 12px;margin:8px 0}
 .why p{margin:4px 0}
 .plan{border:2px solid #e2c873;background:#fff8e1;border-radius:10px;padding:8px 12px;margin:10px 0}
@@ -3871,7 +3871,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     let tagsOn = true, tagData = [], badgeData = [], marks = {};
     let arrowDir = {};
     const css = document.createElement("style");
-    css.textContent = `.z3tag{position:absolute;z-index:1;transform:translate(-50%,-100%);padding:1px 7px;border-radius:8px;font-size:12.5px;line-height:1.25;color:#fff;text-align:center;white-space:nowrap;border:2px solid #fff8;font-weight:700;text-shadow:0 1px 2px #0008}.z3tag small{display:block;font-weight:500;font-size:12px}.z3tag small.mod{font-weight:800;color:#ffe9a0;background:#0005;border-radius:5px;margin:1px -3px 0;padding:0 4px}.z3tag.B{background:#2456a6e6}.z3tag.R{background:#b83227e6}.z3tag i{font-style:normal;background:#e07b00;border-radius:999px;padding:0 6px;margin-left:4px;font-size:11px}
+    css.textContent = `.z3tag{position:absolute;z-index:1;transform:translate(-50%,-100%);padding:1px 7px;border-radius:8px;font-size:12.5px;line-height:1.25;color:#fff;text-align:center;white-space:nowrap;border:2px solid #fff8;font-weight:700;text-shadow:0 1px 2px #0008}.z3tag small{display:block;font-weight:500;font-size:12px}.z3tag small.frm{font-size:11px;font-weight:600;color:#fffd;letter-spacing:.02em}.z3tag small.mod{font-weight:800;color:#ffe9a0;background:#0005;border-radius:5px;margin:1px -3px 0;padding:0 4px}.z3tag.B{background:#2456a6e6}.z3tag.R{background:#b83227e6}.z3tag i{font-style:normal;background:#e07b00;border-radius:999px;padding:0 6px;margin-left:4px;font-size:11px}
   .z3tag em{display:block;font-style:normal;font-size:11.5px;border-radius:6px;margin-top:1px;padding:0 4px}
   .damc{border:2.5px solid #c9952b;background:#fff6da;box-shadow:0 0 0 4px rgba(201,149,43,.18)}.damc h3{color:#7a5310;margin:0 0 4px}.damc p{margin:4px 0 8px}
   .z3ter{position:absolute;transform:translate(-50%,-50%);font-size:11.5px;font-weight:700;padding:0 6px;border-radius:999px;white-space:nowrap;color:#fff;opacity:.92}.z3ter.hill{background:#7a5320}.z3ter.mud{background:#3f4a45}.z3ter.wood{background:#23471c}.z3ter.river{background:#12426b}.z3ter.ford{background:#2c6f9c}.z3ter.dam{background:#6b5226}.z3ter.damat{background:#7a5320}.z3ter.head{background:#6b5326}.z3ter.bank{background:rgba(60,44,20,.78)}
@@ -3884,6 +3884,11 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       return v3.z > 1 ? null : [(v3.x + 1) / 2 * W, (1 - v3.y) / 2 * H];
     }
     // 這一軍現在吃到的加成、折扣（地形和處境），直接寫在名牌上
+    function frmLine(u) {
+      if (u.str == null) return "";
+      const t = u.type === "car" ? `衝步卒×${P.carVsLoose} 撞方陣×${P.carVsSquare}` : { 方: `守×${P.squareDef} 擋戰車`, 橫: `攻×${P.lineAtk}`, 錐: `攻×${P.coneAtk} 守×${P.coneDef}`, 鉤: "側面不怕打" }[u.form];
+      return t ? `<small class="frm">${t}</small>` : "";
+    }
     function modLine(u, dis) {
       const t = curCells[u.x + "," + u.y], S = { map: curMap3 }, p = [], ak = fordK(S, "Atk"), dk = fordK(S, "Def");
       if (t === "hill" && !u.eng) p.push(`高地 守×${P.hillDef}`);
@@ -3910,17 +3915,39 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
           // 這一軍要走（或面對）的方向在畫面上是往上：名牌改掛在它後面，把前面的路和箭頭讓出來
           const f = arrowDir[g.u.x + "," + g.u.y] || g.u.face || [0, 1], c0 = project(g.x, 2, g.z), c1 = project(g.x + f[0] * 10, 2, g.z - f[1] * 10);
           const low = !!(c0 && c1 && c1[1] - c0[1] < -Math.abs(c1[0] - c0[0]) * 0.7), R = (g.ext ? Math.max(g.ext[0], g.ext[1]) : 6) + 1.5, fl = Math.hypot(f[0], f[1]) || 1;
-          const p = low ? project(g.x - f[0] / fl * R, 0.4 + heightAt(g.x, g.z), g.z + f[1] / fl * R) : project(g.x, (g.type === "car" ? 7.5 : 6.2) + heightAt(g.x, g.z), g.z);
-          if (p) rows.push({ g, x: p[0], y: p[1], low });
+          const pl = project(g.x - f[0] / fl * R, 0.4 + heightAt(g.x, g.z), g.z + f[1] / fl * R), ph = project(g.x, (g.type === "car" ? 7.5 : 6.2) + heightAt(g.x, g.z), g.z);
+          if (pl && ph) {
+            const u = g.u, cw = (t) => [...t].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 12.6 : 7.2), 0);
+            const extra = (frmLine(u) + modLine(u, g.dis)).replace(/<\/small>/g, "\n").replace(/<[^>]+>/g, "").split("\n").filter(Boolean);
+            const nb = (u.gen ? 1 : 0) + (g.dis ? 1 : 0) + (u.sham ? 1 : 0) + (u.wet || curCells[u.x + "," + u.y] === "ford" ? 1 : 0) + (u.eng ? 1 : 0) + (cutOff({ map: curMap3 }, u) ? 1 : 0);
+            const ww = Math.max(3 * 12.6 + nb * 38, cw(line2(u)), ...extra.map(cw), marks[u.id] ? cw(marks[u.id].text) + 8 : 0) + 20, hh = 24 + 15.5 * (1 + extra.length + (marks[u.id] ? 1 : 0));
+            rows.push({ g, low, pl, ph, ww, hh });
+          }
         }
-        rows.sort((a, b) => a.y - b.y);
-        for (let i = 0; i < rows.length; i++) for (let j = 0; j < i; j++) {
-          const a = rows[i], b = rows[j];
-          if (a.low === b.low && Math.abs(a.x - b.x) < 92 && Math.abs(a.y - b.y) < 40) a.y = b.y + 40;
+        rows.sort((a, b) => a.ph[1] - b.ph[1]);
+        const placed = [];
+        for (const r of rows) {
+          const mk = (low, dy) => {
+            const p = low ? r.pl : r.ph, x = Math.max(r.ww / 2 + 2, Math.min(W - r.ww / 2 - 2, p[0])), top = low ? p[1] + 3 + dy : p[1] - r.hh - dy;
+            let bad = (top < 44 ? 44 - top : 0) + (top + r.hh > H - 2 ? top + r.hh - H + 2 : 0);
+            for (const q of placed) {
+              const ox = Math.min(x + r.ww / 2, q.x + q.ww / 2) - Math.max(x - r.ww / 2, q.x - q.ww / 2), oy = Math.min(top + r.hh, q.top + q.hh) - Math.max(top, q.top);
+              if (ox > 2 && oy > 2) bad += ox * oy / 40;
+            }
+            return { low, x, top, bad: bad + dy * 0.02 + (low === r.low ? 0 : 3) };
+          };
+          let best = null;
+          for (const [low, dy] of [[r.low, 0], [!r.low, 0], [r.low, 22], [!r.low, 22], [r.low, 44], [!r.low, 44], [r.low, 70], [!r.low, 70]]) {
+            const c = mk(low, dy);
+            if (!best || c.bad < best.bad - 1e-6) best = c;
+            if (c.bad < 3.5) break;
+          }
+          Object.assign(r, { x: best.x, top: best.top, low: true, y: best.top - 3 });
+          placed.push(r);
         }
         for (const r of rows) {
           const u = r.g.u;
-          h += `<div class="z3tag ${u.side}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;${r.low ? "transform:translate(-50%,3px);" : ""}opacity:${r.g.alpha}">${(view.me && u.side === view.me ? "我" : u.side === "B" ? "藍" : "紅") + NMT[u.nm]}${u.gen ? '<i style="background:#8a1c14">主將</i>' : ""}${r.g.dis ? "<i>陣亂</i>" : ""}${u.sham ? '<i style="background:#5b4a8a">佯渡</i>' : ""}${u.wet ? '<i style="background:#1f6fa8">未陳</i>' : curCells[u.x + "," + u.y] === "ford" ? '<i style="background:#1f6fa8">水中</i>' : ""}${cutOff({ map: curMap3 }, u) ? '<i style="background:#7a1f1f">孤軍</i>' : ""}${u.eng ? '<i style="background:#6b5d3a">僵持</i>' : ""}<small>${line2(u)}</small>${modLine(u, r.g.dis)}${marks[u.id] ? `<em style="background:${marks[u.id].col}">${marks[u.id].text}</em>` : ""}</div>`;
+          h += `<div class="z3tag ${u.side}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;${r.low ? "transform:translate(-50%,3px);" : ""}opacity:${r.g.alpha}">${(view.me && u.side === view.me ? "我" : u.side === "B" ? "藍" : "紅") + NMT[u.nm]}${u.gen ? '<i style="background:#8a1c14">主將</i>' : ""}${r.g.dis ? "<i>陣亂</i>" : ""}${u.sham ? '<i style="background:#5b4a8a">佯渡</i>' : ""}${u.wet ? '<i style="background:#1f6fa8">未陳</i>' : curCells[u.x + "," + u.y] === "ford" ? '<i style="background:#1f6fa8">水中</i>' : ""}${cutOff({ map: curMap3 }, u) ? '<i style="background:#7a1f1f">孤軍</i>' : ""}${u.eng ? '<i style="background:#6b5d3a">僵持</i>' : ""}<small>${line2(u)}</small>${frmLine(u)}${modLine(u, r.g.dis)}${marks[u.id] ? `<em style="background:${marks[u.id].col}">${marks[u.id].text}</em>` : ""}</div>`;
         }
       }
       for (const t of terrLabels) {
@@ -5653,7 +5680,8 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     const ks = mapKinds(map), H2 = TERR_SHORT();
     return `<div class="card"><h3>這一局的地形${ks.length ? "" : "：平原"}</h3>${ks.length ? `<ul class="rep">${ks.map((k) => `<li>${H2[k]}</li>`).join("")}</ul><p class="sub">${map && map.river ? `<b>${map.name}</b>：${riverGoal(map)}${damGoal(map)}${histNote(map)}` : "地形以戰場中心對稱，雙方條件相同。"}詳細說明在右上角「規則」。</p>` : '<p class="sub">整片都是平原，沒有地形加減成。</p>'}${btns}</div>`;
   };
-  var strTxt = (u) => u.type === "car" ? `戰車 ${u.str * 2} 乘` : `步卒 ${u.str * 30} 人・${FORMN[u.form]}`;
+  var FORMK = () => ({ 方: `守 ×${P.squareDef}、擋戰車`, 橫: `攻 ×${P.lineAtk}`, 錐: `攻 ×${P.coneAtk}、守 ×${P.coneDef}`, 鉤: "側面挨打不吃虧" });
+  var strTxt = (u) => u.type === "car" ? `戰車 ${u.str * 2} 乘<span class="frmk">衝步卒 ×${P.carVsLoose}、撞方陣 ×${P.carVsSquare}</span>` : `步卒 ${u.str * 30} 人・${FORMN[u.form]}<span class="frmk">${FORMK()[u.form]}</span>`;
   var board = $("#board");
   var panel = $("#panel");
   var bar = $("#bar");
@@ -5822,7 +5850,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
   <li><b>舉旝</b>（大將旗，音「快」）：整局只有一次。舉旝的那一回合，三軍都可以各下一道令（〈左傳〉繻葛之戰「旝動而鼓」：大旗一動，全軍擊鼓進攻）。</li>
   <li><b>後撤＝佯退</b>：直直往後退一格。對方這一回合如果從<b>正面</b>攻擊它，就會撲空、追進空出來的那一格，並陷入<b>陣亂</b>：下一回合攻擊 ×${P2.disAtk}、防守 ×${P2.disDef}（《孫子・軍爭》「佯北勿從」：敵人假裝敗退，不要追）。佯退騙不了從側面、背後來的攻擊；陣亂中的部隊後撤，也騙不了人。</li>
   <li><b>攻擊</b>：只能打前後左右相鄰的敵軍。把對方打到潰滅（擊潰，或無路可退而潰散），主攻的一軍就<b>順勢進佔</b>它原本的那一點；只是打退，主攻的一軍也<b>跟著進佔</b>它退出的那一點（見下面「追擊」）。<b>互相攻擊</b>：兩軍同時打對方時，攻勢較強的一方佔上風、照它的攻擊結算；較弱的一方不能把對方打退，但它的攻擊只要夠力（達到三分之二倍），打贏的一方也要多折 ${P2.counter}。打在對方<b>側面 ×${P2.side}</b>、<b>背後 ×${P2.rear}</b>（看對方的面向；鉤行側面不吃虧）。好幾軍打同一個目標，攻擊力相加。</li>
-  <li><b>兵種與陣形</b>：戰車衝非方陣的步卒 ×${P2.carVsLoose}、撞方陣 ×${P2.carVsSquare}；方陣防守 ×${P2.squareDef}；錐行攻擊 ×${P2.coneAtk}、防守 ×${P2.coneDef}；橫陣攻擊 ×${P2.lineAtk}。</li>
+  <li><b>兵種與陣形</b>：戰車衝非方陣的步卒 ×${P2.carVsLoose}、撞方陣 ×${P2.carVsSquare}；方陣防守 ×${P2.squareDef}；錐行攻擊 ×${P2.coneAtk}、防守 ×${P2.coneDef}；橫陣攻擊 ×${P2.lineAtk}；鉤行側面挨打不加倍。這些加成會標在每一軍的名牌上。<b>固守原地</b>只是留在原地不動，防守力本身不增加，防守看的是陣形和地形。</li>
   <li><b>戰果</b>（攻擊力 ÷ 防守力）：超過 1 倍，守方折損並後撤一格；剛好 1 倍（只從正面打）算勢均力敵，雙方各折 0.5，誰也不退；不到 1 倍，攻方吃虧。<b>2 倍以上而且有人從側面或背後打，守方被擊潰</b>；全部從正面打，最多只折損一半。</li>
   <li><b>僵持</b>：兩軍同時走進同一點，如果分不出勝負（勢均力敵，或佔上風的一方也攻不動），就<b>一起留在那一點上咬住</b>，不會各退一步。僵持中的一軍不能轉向、變陣、橫移，只能<b>猛攻</b>（擊鼓或下令前進）、<b>守住</b>，或<b>往後脫離</b>（這時不算佯退）。它的面向不變，所以另一軍可以趁它被咬住，從它的側面或背後打：用一軍牽制、另一軍側擊。在同一點上僵持時，高地不加成。</li>
   <li><b>被打退往哪裡退</b>：背向打它的那一軍退一格（好幾軍一起打，看攻勢最強的那一軍）。那一格出界、是樹林，或被任何部隊佔住，就改退向自己的後方；兩邊都退不了，才<b>潰散</b>。所以從側面打，會把對方擠向另一側；前後夾住、或把它逼到邊上，才是殺招（《孫子・九地》「死地」：無路可退的地方）。</li>
@@ -6473,8 +6501,10 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
           ${grp("移動", ops.filter((p) => p.t === "move"), (p) => bt(p, optLabel(p, true)))}
           ${ops.some((p) => p.k === "back" && p.feint) ? '<div class="sub">後撤・佯退：對方這一回合若從正面攻擊它，會撲空、追上來並陷入陣亂。</div>' : ""}
           ${grp("原地轉向", ops.filter((p) => p.t === "turn"), (p) => bt(p, { turnL: "原地左轉", turnR: "原地右轉", turnB: "原地後轉" }[p.k]))}
-          ${grp("變陣", ops.filter((p) => p.t === "form"), (p) => bt(p, FORMN[p.form]))}
+          ${grp("變陣", ops.filter((p) => p.t === "form"), (p) => bt(p, `${FORMN[p.form]}<small class="frmb">${FORMK()[p.form]}</small>`))}
+          ${ops.some((p) => p.t === "form") ? '<div class="sub">變陣要花一回合，這一回合不移動。</div>' : ""}
           ${grp("其他", ops.filter((p) => p.t === "hold"), (p) => bt(p, p.eng ? "守住陣腳" : "固守原地"))}
+          ${ops.some((p) => p.t === "hold" && !p.eng) ? `<div class="sub">固守原地：留在原地不動，防守力本身不會增加。防守強不強，看的是陣形（方陣守 ×${P.squareDef}、錐行守 ×${P.coneDef}）和地形（高地、山口）。</div>` : ""}
           ${ui.flags[u.nm] ? `<button class="btn op wide" data-unflag="1">收回這一軍的命令（改照${cmdOf() === "lead" ? "方案" : "金鼓"}行動）</button>` : ""}</div>`;
         }
         return h + "</div>";

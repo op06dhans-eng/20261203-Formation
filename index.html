@@ -3886,7 +3886,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
   .damc{border:2.5px solid #c9952b;background:#fff6da;box-shadow:0 0 0 4px rgba(201,149,43,.18)}.damc h3{color:#7a5310;margin:0 0 4px}.damc p{margin:4px 0 8px}
   .z3ter{position:absolute;transform:translate(-50%,-50%);font-size:11.5px;font-weight:700;padding:0 6px;border-radius:999px;white-space:nowrap;color:#fff;opacity:.92}.z3ter.hill{background:#7a5320}.z3ter.mud{background:#3f4a45}.z3ter.wood{background:#23471c}.z3ter.river{background:#12426b}.z3ter.ford{background:#2c6f9c}.z3ter.dam{background:#6b5226}.z3ter.damat{background:#7a5320}.z3ter.head{background:#6b5326}.z3ter.bank{background:rgba(60,44,20,.78)}
   .z3opt{position:absolute;z-index:2;transform:translate(-50%,-50%);font-size:13px;font-weight:800;color:#fff;text-shadow:0 0 3px #063,0 0 3px #063,0 1px 2px #000;white-space:nowrap}
-  .z3bad{position:absolute;z-index:2;transform:translate(-50%,-50%);padding:3px 12px;border-radius:14px;text-align:center;font-size:15px;font-weight:800;color:#fff;border:2px solid #fff;white-space:nowrap;box-shadow:0 2px 8px #0006}`;
+  .z3bad{position:absolute;z-index:2;transform:translate(-50%,-50%);padding:3px 12px;border-radius:14px;text-align:center;font-size:15px;font-weight:800;color:#fff;border:2px solid #fff;white-space:nowrap;box-shadow:0 2px 8px #0006}@media (max-width:520px){.z3bad{font-size:12px;padding:1px 7px;border-width:1.5px}.z3bad small{font-size:9.5px !important}.z3ter{font-size:10px;padding:0 4px}}`;
     document.head.appendChild(css);
     const v3 = new T.Vector3();
     function project(x, y, z) {
@@ -3994,6 +3994,32 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       camera.updateProjectionMatrix();
       const vf = camera.fov * Math.PI / 180, hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
       home2 = { yaw: view.flip ? Math.PI : 0, pitch: camera.aspect < 1 ? 1.05 : 0.64, dist: Math.max(CS * 5.3 / 2 / Math.tan(hf / 2), RS * 7.4 / 2 / Math.tan(vf / 2) * (camera.aspect < 1 ? 0.86 : 0.62)) * 1.04, tx: 0, tz: (view.flip ? -1 : 1) * (camera.aspect < 1 ? 2 : 6) };
+      // 整個棋盤都要在畫面裡（最靠近鏡頭那一排因為透視會比較寬，兩個角落最容易被切掉）：不夠就把鏡頭拉遠，再上下挪正
+      {
+        const keep = { ...cam }, sgn = view.flip ? -1 : 1, SIDE_MAX = 0.97, TOP = 0.84, BOT = -0.88, d0 = home2.dist;
+        const ext = () => {
+          Object.assign(cam, home2);
+          applyCam();
+          camera.updateMatrixWorld();
+          let mx = 0, top = -9, bot = 9;
+          for (const x of [-0.3, 4.3]) for (const y of [-0.25, 6.25]) for (const hgt of [0, 6]) {
+            v3.set(wx(x), hgt, wz(y)).project(camera);
+            mx = Math.max(mx, Math.abs(v3.x));
+            top = Math.max(top, v3.y);
+            bot = Math.min(bot, v3.y);
+          }
+          return { mx, top, bot };
+        };
+        for (let i = 0; i < 80; i++) {
+          const e = ext();
+          if (e.mx <= SIDE_MAX && e.top <= TOP && e.bot >= BOT) break;
+          if (e.mx > SIDE_MAX || e.top - e.bot > TOP - BOT - 0.05) home2.dist *= 1.02;
+          else home2.tz += sgn * (e.bot < BOT ? 1.5 : -1.5);
+        }
+        host.dataset.camDist = d0.toFixed(0) + ">" + home2.dist.toFixed(0) + " tz " + home2.tz.toFixed(1);
+        Object.assign(cam, keep);
+        applyCam();
+      }
     }
     function resetCam() {
       Object.assign(cam, home2);
@@ -4035,7 +4061,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         } else if (pts.size === 2) {
           const [a, b] = [...pts.values()], d = Math.hypot(a[0] - b[0], a[1] - b[1]), cx = (a[0] + b[0]) / 2, cy = (a[1] + b[1]) / 2;
           if (last) {
-            cam.dist = clamp(cam.dist * last.d / d, 45, 340);
+            cam.dist = clamp(cam.dist * last.d / d, 45, Math.max(340, home2 ? home2.dist * 1.3 : 340));
             pan(cx - last.cx, cy - last.cy);
           }
           last = { d, cx, cy };
@@ -4055,7 +4081,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       canvas.addEventListener("wheel", (e) => {
         e.preventDefault();
         intro = null;
-        cam.dist = clamp(cam.dist * (e.deltaY > 0 ? 1.1 : 0.9), 45, 340);
+        cam.dist = clamp(cam.dist * (e.deltaY > 0 ? 1.1 : 0.9), 45, Math.max(340, home2 ? home2.dist * 1.3 : 340));
       }, { passive: false });
     }
     let onTap = null;

@@ -542,6 +542,8 @@ input[type=checkbox]{width:22px;height:22px}
     return { p, f };
   }
   var halfLoss = (s) => Math.ceil(s) / 2;
+  // 比數先修到小數九位：1.2、0.8 這些係數乘除之後會有小數誤差，剛好在門檻上的比數不能因此少算一級
+  var ratioFix = (r) => Math.round(r * 1e9) / 1e9;
   var KINDS = ["adv", "diagL", "diagR", "left", "right", "back", "backL", "backR", "turnL", "turnR", "turnB", "hold", "rear"];
   var FORMS = ["方", "橫", "錐", "鉤"];
   function resolve(S0, ordB, ordR) {
@@ -746,7 +748,7 @@ input[type=checkbox]{width:22px;height:22px}
     for (const m of meetings) {
       const A = U[m.a], B = U[m.b];
       const at = [m.x, m.y], ab = atkBase(A, B, true, S, at), bd = defPow(B, true, S), ba = atkBase(B, A, true, S, at), ad = defPow(A, true, S);
-      const rA = ab.p / bd.p, rB = ba.p / ad.p;
+      const rA = ratioFix(ab.p / bd.p), rB = ratioFix(ba.p / ad.p);
       const rec = { type: "meet", x: m.x, y: m.y, units: [m.a, m.b] };
       m.rec = rec;
       // 分不出勝負（勢均力敵，或佔上風的一方也攻不動）：兩軍都進到那一點，咬住不放
@@ -793,7 +795,7 @@ input[type=checkbox]{width:22px;height:22px}
     const ratioOn = (t) => {
       const T = U[t];
       const d = defPow(T, false, S).p;
-      return (edges[t] || []).reduce((s, a) => s + atkBase(U[a], T, false, S).p * dirMult(U[a], T), 0) / d;
+      return ratioFix((edges[t] || []).reduce((s, a) => s + atkBase(U[a], T, false, S).p * dirMult(U[a], T), 0) / d);
     };
     const cancel = [];
     for (const id of IDS) {
@@ -814,7 +816,7 @@ input[type=checkbox]{width:22px;height:22px}
         const note = { t: "outfought", id: a, by: t };
         log.notes.push(note);
         // 被壓住的一方，自己那一份攻擊夠不夠力（對方都面向它，所以一律算正面）
-        const own = atkBase(U[a], U[t], false, S).p * dirMult(U[a], U[t]) / defPow(U[t], false, S).p;
+        const own = ratioFix(atkBase(U[a], U[t], false, S).p * dirMult(U[a], U[t]) / defPow(U[t], false, S).p);
         if (P.counter > 0 && own >= 2 / 3 - 1e-9) counter[a] = { to: t, note };
       }
       if (tie) {
@@ -835,7 +837,7 @@ input[type=checkbox]{width:22px;height:22px}
         const b = atkBase(U[a], T, false, S), dn = dirName(U[a], T), dm = dirMult(U[a], T);
         return { id: a, dir: dn, mult: dm, pow: b.p * dm, f: b.f };
       });
-      const tot = atk.reduce((s, a) => s + a.pow, 0), r = tot / d.p;
+      const tot = atk.reduce((s, a) => s + a.pow, 0), r = ratioFix(tot / d.p);
       const rec = { type: "attack", atk, def: t, defPow: d.p, defF: d.f, ratio: r, vsDis: !!T.dis };
       // 被咬住的一軍又挨了別軍的打：戰報要說得出「牽制＋側擊」
       if (T.eng && U[T.eng] && U[T.eng].alive) rec.pinned = T.eng;
@@ -948,10 +950,15 @@ input[type=checkbox]{width:22px;height:22px}
       occ[want[id]] = id;
     }
     // 順勢進佔：被攻擊的一軍潰滅了（擊潰，或退路被堵而潰散），主攻的一軍就走進它原本的那一點
-    if (P.advance !== false) for (const c of advs) {
+    const advWant = (c) => {
       const T = U[c.t], A = U[c.main];
-      if (T.alive || !A.alive || retreat[c.main] || A.x === T.x && A.y === T.y || stayHead[c.main]) continue;
-      if (occ[key(T.x, T.y)] || !canEnter(S, T.x, T.y) || terrAt(S, T.x, T.y) === "ford") continue;
+      return !(T.alive || !A.alive || retreat[c.main] || A.x === T.x && A.y === T.y || stayHead[c.main]) && !(occ[key(T.x, T.y)] || !canEnter(S, T.x, T.y) || terrAt(S, T.x, T.y) === "ford");
+    };
+    const advAll = P.advance !== false ? advs.filter(advWant) : [];
+    for (const c of advAll) {
+      const T = U[c.t], A = U[c.main];
+      if (advAll.some((o) => o !== c && U[o.t].x === T.x && U[o.t].y === T.y && U[o.main].side !== A.side)) continue;
+      if (occ[key(T.x, T.y)]) continue;
       vacate(A);
       log.moves.push({ id: c.main, from: [A.x, A.y], to: [T.x, T.y], advance: true });
       A.x = T.x;
@@ -960,12 +967,17 @@ input[type=checkbox]{width:22px;height:22px}
       c.rec.advance = c.main;
     }
     // 追擊：對方被打退了（還活著、退開了），下了追擊令的一軍跟著進佔它退出的那一點
-    if (P.chase !== false) for (const c of advs) {
+    const chaseWho = (c) => {
       const T = U[c.t], p0 = pre[c.t];
-      if (!T.alive || !log.moves.some((m) => m.id === c.t && m.retreat)) continue;
-      if (occ[key(p0.x, p0.y)] || !canEnter(S, p0.x, p0.y) || terrAt(S, p0.x, p0.y) === "ford") continue;
-      const who = c.rec.atk.slice().sort((a, b) => b.pow - a.pow || (a.id < b.id ? -1 : 1)).map((a) => a.id).find((id) => chase[id] === c.t && U[id].alive && !retreat[id] && !(U[id].x === p0.x && U[id].y === p0.y));
-      if (!who) continue;
+      if (!T.alive || !log.moves.some((m) => m.id === c.t && m.retreat)) return null;
+      if (occ[key(p0.x, p0.y)] || !canEnter(S, p0.x, p0.y) || terrAt(S, p0.x, p0.y) === "ford") return null;
+      return c.rec.atk.slice().sort((a, b) => b.pow - a.pow || (a.id < b.id ? -1 : 1)).map((a) => a.id).find((id) => chase[id] === c.t && U[id].alive && !retreat[id] && !(U[id].x === p0.x && U[id].y === p0.y)) || null;
+    };
+    const chAll = P.chase !== false ? advs.map((c) => ({ c, who: chaseWho(c) })).filter((z) => z.who) : [];
+    for (const { c, who } of chAll) {
+      const T = U[c.t], p0 = pre[c.t];
+      if (chAll.some((o) => o.c !== c && pre[o.c.t].x === p0.x && pre[o.c.t].y === p0.y && U[o.who].side !== U[who].side)) continue;
+      if (occ[key(p0.x, p0.y)]) continue;
       const A = U[who];
       vacate(A);
       log.moves.push({ id: who, from: [A.x, A.y], to: [p0.x, p0.y], advance: true, chase: true });
@@ -1126,6 +1138,7 @@ input[type=checkbox]{width:22px;height:22px}
     return { S, log };
   }
   function outcome(r, atk, T, addLoss, dead, retreat, U, decisive) {
+    r = ratioFix(r);
     const main = atk.slice().sort((a, b) => b.pow - a.pow || (a.id < b.id ? -1 : 1))[0].id;
     if (!decisive) {
       if (r >= 2) {
@@ -5879,13 +5892,13 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
   <li><b>兵力</b>：雙方相同。戰車 6 乘集中在一軍；步卒 180 人分成 6 隊，分給另外兩軍，各選一種陣形。</li>
   <li><b>地圖</b>：五行七列的點位。最外側兩行是<b>側翼</b>，開局沒有部隊，用來迂迴。每回合最多走一格。</li>
   <li><b>地形</b>：${ONLY ? "戰場中間橫著一條河，開戰前就看得到。" : "每一局的地形可能不同（隨機、純平原，或老師選的河川地圖），開戰前就看得到。"}${CUR_MAP && CUR_MAP.river ? `<b>這一局是河川地圖「${CUR_MAP.name}」：${riverGoal(CUR_MAP)}</b>${damGoal(CUR_MAP)}` : ""}<ul>${Object.entries(TERR_HELP()).filter(([k]) => !ONLY || k === "hill" || k === "river").map(([, t]) => `<li>${ONLY ? t.replace("（只有河川地圖才有）", "") : t}</li>`).join("")}</ul>兩軍同時走進同一點而遭遇時，高地不加成（雙方都還沒站穩）${ONLY ? "。" : "；戰車走進泥淖遭遇，一樣減半。"}</li>
-  <li><b>為什麼有指揮限制</b>：${CMD_WHY}所以這個遊戲故意不讓你每回合同時指揮三軍（這一局的指揮方式：<b>${CMDN[CUR_CMD]}</b>）。</li>
+  ${CUR_CMD === "free" ? `<li><b>指揮方式</b>：這一局是<b>自由指揮</b>，每回合三軍都可以各下一道令；沒有下令的一軍留在原地。（古代戰場沒有無線電，主將其實只能靠金鼓和旗幟傳令，老師可以改成有通訊限制的玩法。）</li>` : `<li><b>為什麼有指揮限制</b>：${CMD_WHY}所以這個遊戲故意不讓你每回合同時指揮三軍（這一局的指揮方式：<b>${CMDN[CUR_CMD]}</b>）。</li>`}
   ${CUR_CMD === "lead" ? `<li><b>主將親率一軍，再對另一軍下令</b>：主將所在的一軍，每回合都能直接下令；另外還能派人傳令，再單獨指揮一軍（每回合只能再指揮一軍）。命令有前進、斜進、轉向、攻擊、後撤、向左後或右後退、變陣、固守。第一回合是開戰前部署，三軍各下一道。</li>
   <li><b>方案</b>：給一軍下令時，順便交代它之後沒有命令時要<b>繼續前進</b>還是<b>守在原地</b>。管不到的那一軍就照方案行動，直到你下次再指揮它。</li>
   <li><b>金鼓</b>：棋子尖端的三角形是面向。<b>擊鼓</b>：沒接到命令的各軍照自己的方案行動（繼續前進的，照面向前進一格，前面有敵軍就攻擊）。<b>鳴金</b>：沒接到命令的各軍都先停住一回合。</li>
   <li><b>主將換軍</b>：主將可以換到另一軍，但要花一回合在路上，那一回合沒有人親率，只能對一軍下令。主將所在的一軍被擊潰時，由剩下兵力較強的一軍指揮官立刻接任總大將（兵力相同就抽籤），下一回合照樣可以親率一軍、再對另一軍下令。對方看不到你的主將在哪一軍。</li>` : `<li><b>面向</b>：棋子尖端的三角形是面向。<b>擊鼓</b>：沒被旗指到的各軍照面向前進一格，前面有敵軍就攻擊。<b>鳴金</b>：沒被旗指到的各軍停在原地。</li>
   <li>${CUR_CMD === "free" ? "<b>自由指揮</b>：每回合三軍都可以各下一道令" : "<b>一面旗</b>：每回合只能單獨給一軍下一道令"}（前進、斜進、轉向、攻擊、後撤、向左後或右後退、變陣、固守）。第一回合是開戰前部署，三軍各下一道。</li>`}
-  <li><b>舉旝</b>（大將旗，音「快」）：整局只有一次。舉旝的那一回合，三軍都可以各下一道令（〈左傳〉繻葛之戰「旝動而鼓」：大旗一動，全軍擊鼓進攻）。</li>
+  ${CUR_CMD === "free" ? "" : `<li><b>舉旝</b>（大將旗，音「快」）：整局只有一次。舉旝的那一回合，三軍都可以各下一道令（〈左傳〉繻葛之戰「旝動而鼓」：大旗一動，全軍擊鼓進攻）。</li>`}
   <li><b>後撤＝佯退</b>：直直往後退一格。對方這一回合如果從<b>正面</b>攻擊它，就會撲空、追進空出來的那一格，並陷入<b>陣亂</b>：下一回合攻擊 ×${P2.disAtk}、防守 ×${P2.disDef}（《孫子・軍爭》「佯北勿從」：敵人假裝敗退，不要追）。佯退騙不了從側面、背後來的攻擊；陣亂中的部隊後撤，也騙不了人。</li>
   <li><b>攻擊</b>：只能打前後左右相鄰的敵軍。把對方打到潰滅（擊潰，或無路可退而潰散），主攻的一軍就<b>順勢進佔</b>它原本的那一點；只是打退，主攻的一軍也<b>跟著進佔</b>它退出的那一點（見下面「追擊」）。<b>互相攻擊</b>：兩軍同時打對方時，攻勢較強的一方佔上風、照它的攻擊結算；較弱的一方不能把對方打退，但它的攻擊只要夠力（達到三分之二倍），打贏的一方也要多折 ${P2.counter}。打在對方<b>側面 ×${P2.side}</b>、<b>背後 ×${P2.rear}</b>（看對方的面向；鉤行側面不吃虧）。好幾軍打同一個目標，攻擊力相加。</li>
   <li><b>兵種與陣形</b>：戰車衝非方陣的步卒 ×${P2.carVsLoose}、撞方陣 ×${P2.carVsSquare}；方陣防守 ×${P2.squareDef}；錐行攻擊 ×${P2.coneAtk}、防守 ×${P2.coneDef}；橫陣攻擊 ×${P2.lineAtk}；鉤行側面挨打不加倍。這些加成會標在每一軍的名牌上。<b>固守原地</b>只是留在原地不動，防守力本身不增加，防守看的是陣形和地形。</li>

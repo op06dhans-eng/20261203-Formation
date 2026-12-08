@@ -3871,7 +3871,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     let tagsOn = true, tagData = [], badgeData = [], marks = {};
     let arrowDir = {};
     const css = document.createElement("style");
-    css.textContent = `.z3tag{position:absolute;z-index:1;transform:translate(-50%,-100%);padding:1px 7px;border-radius:8px;font-size:12.5px;line-height:1.25;color:#fff;text-align:center;white-space:nowrap;border:2px solid #fff8;font-weight:700;text-shadow:0 1px 2px #0008}.z3tag small{display:block;font-weight:500;font-size:12px}.z3tag small.frm{font-size:11px;font-weight:600;color:#fffd;letter-spacing:.02em}.z3tag small.mod{font-weight:800;color:#ffe9a0;background:#0005;border-radius:5px;margin:1px -3px 0;padding:0 4px}.z3tag.B{background:#2456a6e6}.z3tag.R{background:#b83227e6}.z3tag i{font-style:normal;background:#e07b00;border-radius:999px;padding:0 6px;margin-left:4px;font-size:11px}
+    css.textContent = `.z3tag{position:absolute;z-index:1;transform:translate(-50%,-100%);padding:1px 7px;border-radius:8px;font-size:12.5px;line-height:1.25;color:#fff;text-align:center;white-space:nowrap;border:2px solid #fff8;font-weight:700;text-shadow:0 1px 2px #0008}.z3tag small{display:block;font-weight:500;font-size:12px}.z3tag.nar{font-size:10.5px;line-height:1.2;padding:0 5px;border-width:1.5px;border-radius:7px}.z3tag.nar small{font-size:10px}.z3tag.nar small.frm{font-size:9.5px}.z3tag.nar small.mod{margin:1px -2px 0;padding:0 3px}.z3tag.nar i{font-size:9.5px;padding:0 4px;margin-left:2px}.z3tag.nar em{font-size:10px}.z3tag small.frm{font-size:11px;font-weight:600;color:#fffd;letter-spacing:.02em}.z3tag small.mod{font-weight:800;color:#ffe9a0;background:#0005;border-radius:5px;margin:1px -3px 0;padding:0 4px}.z3tag.B{background:#2456a6e6}.z3tag.R{background:#b83227e6}.z3tag i{font-style:normal;background:#e07b00;border-radius:999px;padding:0 6px;margin-left:4px;font-size:11px}
   .z3tag em{display:block;font-style:normal;font-size:11.5px;border-radius:6px;margin-top:1px;padding:0 4px}
   .damc{border:2.5px solid #c9952b;background:#fff6da;box-shadow:0 0 0 4px rgba(201,149,43,.18)}.damc h3{color:#7a5310;margin:0 0 4px}.damc p{margin:4px 0 8px}
   .z3ter{position:absolute;transform:translate(-50%,-50%);font-size:11.5px;font-weight:700;padding:0 6px;border-radius:999px;white-space:nowrap;color:#fff;opacity:.92}.z3ter.hill{background:#7a5320}.z3ter.mud{background:#3f4a45}.z3ter.wood{background:#23471c}.z3ter.river{background:#12426b}.z3ter.ford{background:#2c6f9c}.z3ter.dam{background:#6b5226}.z3ter.damat{background:#7a5320}.z3ter.head{background:#6b5326}.z3ter.bank{background:rgba(60,44,20,.78)}
@@ -3917,10 +3917,10 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
           const low = !!(c0 && c1 && c1[1] - c0[1] < -Math.abs(c1[0] - c0[0]) * 0.7), R = (g.ext ? Math.max(g.ext[0], g.ext[1]) : 6) + 1.5, fl = Math.hypot(f[0], f[1]) || 1;
           const pl = project(g.x - f[0] / fl * R, 0.4 + heightAt(g.x, g.z), g.z + f[1] / fl * R), ph = project(g.x, (g.type === "car" ? 7.5 : 6.2) + heightAt(g.x, g.z), g.z);
           if (pl && ph) {
-            const u = g.u, cw = (t) => [...t].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 12.6 : 7.2), 0);
+            const kN = W < 520 ? 0.84 : 1, u = g.u, cw = (t) => [...t].reduce((n, c) => n + (c.charCodeAt(0) > 255 ? 12.6 : 7.2), 0) * kN;
             const extra = (frmLine(u) + modLine(u, g.dis)).replace(/<\/small>/g, "\n").replace(/<[^>]+>/g, "").split("\n").filter(Boolean);
             const nb = (u.gen ? 1 : 0) + (g.dis ? 1 : 0) + (u.sham ? 1 : 0) + (u.wet || curCells[u.x + "," + u.y] === "ford" ? 1 : 0) + (u.eng ? 1 : 0) + (cutOff({ map: curMap3 }, u) ? 1 : 0);
-            const ww = Math.max(3 * 12.6 + nb * 38, cw(line2(u)), ...extra.map(cw), marks[u.id] ? cw(marks[u.id].text) + 8 : 0) + 20, hh = 24 + 15.5 * (1 + extra.length + (marks[u.id] ? 1 : 0));
+            const ww = Math.max((3 * 12.6 + nb * 38) * kN, cw(line2(u)), ...extra.map(cw), marks[u.id] ? cw(marks[u.id].text) + 8 : 0) + 20 * kN, hh = (24 + 15.5 * (1 + extra.length + (marks[u.id] ? 1 : 0))) * kN;
             rows.push({ g, low, pl, ph, ww, hh });
           }
         }
@@ -3947,7 +3947,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         }
         for (const r of rows) {
           const u = r.g.u;
-          h += `<div class="z3tag ${u.side}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;${r.low ? "transform:translate(-50%,3px);" : ""}opacity:${r.g.alpha}">${(view.me && u.side === view.me ? "我" : u.side === "B" ? "藍" : "紅") + NMT[u.nm]}${u.gen ? '<i style="background:#8a1c14">主將</i>' : ""}${r.g.dis ? "<i>陣亂</i>" : ""}${u.sham ? '<i style="background:#5b4a8a">佯渡</i>' : ""}${u.wet ? '<i style="background:#1f6fa8">未陳</i>' : curCells[u.x + "," + u.y] === "ford" ? '<i style="background:#1f6fa8">水中</i>' : ""}${cutOff({ map: curMap3 }, u) ? '<i style="background:#7a1f1f">孤軍</i>' : ""}${u.eng ? '<i style="background:#6b5d3a">僵持</i>' : ""}<small>${line2(u)}</small>${frmLine(u)}${modLine(u, r.g.dis)}${marks[u.id] ? `<em style="background:${marks[u.id].col}">${marks[u.id].text}</em>` : ""}</div>`;
+          h += `<div class="z3tag ${u.side}${W < 520 ? " nar" : ""}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;${r.low ? "transform:translate(-50%,3px);" : ""}opacity:${r.g.alpha}">${(view.me && u.side === view.me ? "我" : u.side === "B" ? "藍" : "紅") + NMT[u.nm]}${u.gen ? '<i style="background:#8a1c14">主將</i>' : ""}${r.g.dis ? "<i>陣亂</i>" : ""}${u.sham ? '<i style="background:#5b4a8a">佯渡</i>' : ""}${u.wet ? '<i style="background:#1f6fa8">未陳</i>' : curCells[u.x + "," + u.y] === "ford" ? '<i style="background:#1f6fa8">水中</i>' : ""}${cutOff({ map: curMap3 }, u) ? '<i style="background:#7a1f1f">孤軍</i>' : ""}${u.eng ? '<i style="background:#6b5d3a">僵持</i>' : ""}<small>${line2(u)}</small>${frmLine(u)}${modLine(u, r.g.dis)}${marks[u.id] ? `<em style="background:${marks[u.id].col}">${marks[u.id].text}</em>` : ""}</div>`;
         }
       }
       for (const t of terrLabels) {

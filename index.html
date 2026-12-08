@@ -6090,7 +6090,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     bar.innerHTML = `<b>${TITLE}</b><span class="chip">${ONLY ? "紅藍對戰" : "試玩版"}</span>`;
     stage.draw({ units: Object.values(newGame({ car: "R", inf: { L: { n: 3, form: "錐" }, M: { n: 3, form: "方" } } }, { car: "L", inf: { R: { n: 3, form: "橫" }, M: { n: 3, form: "方" } } }).units).map((u) => ({ ...u, type: null, str: null })) });
     panel.innerHTML = `<div class="card"><h2>${TITLE}</h2>
-    <p>${ONLY ? "兩軍隔著一條河對陣，河上有渡口可以涉水，兩軍的條件相同。" : ""}兩軍${ONLY ? "" : "對陣，"}各有左、中、右三軍，雙方同時、秘密下令。古代戰場沒有無線電：主將只能直接指揮自己所在的<b>一軍</b>，另外再對<b>另一軍</b>下令，第三軍照事先交代的方案行動。正面打得退、打不垮，要從側面或背後才能擊潰。</p>
+    <p>${ONLY ? "兩軍隔著一條河對陣，河上有渡口可以涉水，兩軍的條件相同。" : ""}兩軍${ONLY ? "" : "對陣，"}各有左、中、右三軍，雙方同時、秘密下令，<b>每回合三軍各下一道令</b>。正面打得退、打不垮，要從側面或背後才能擊潰。</p>
     <h3>一個人先試玩（對電腦）</h3>
     <div class="row"><button class="btn bB" data-solo="blue">我當藍軍</button><button class="btn bR" data-solo="red">我當紅軍</button></div>
     ${ART ? '<p class="sub">這一頁是單機試玩版。兩隊各用一台裝置連線的版本，要放在課程網站上才能用。</p>' : `

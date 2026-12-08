@@ -150,6 +150,8 @@ input[type=checkbox]{width:22px;height:22px}
     rear: 2,
     meetInf: 0.9,
     tieLoss: 0.5,
+    evenTie: true,
+    // 正面進攻剛好 1 倍：勢均力敵，雙方各折 tieLoss，誰也沒被打退（false＝舊規則：1 倍就擊退）
     disAtk: 0.75,
     disDef: 0.6,
     winMargin: 0.15,
@@ -763,7 +765,7 @@ input[type=checkbox]{width:22px;height:22px}
         const [at, df, r, apw, dpw] = rA > rB ? [A, B, rA, ab, bd] : [B, A, rB, ba, ad];
         Object.assign(rec, { atk: [{ id: at.id, dir: "front", pow: apw.p, f: apw.f }], def: df.id, defPow: dpw.p, defF: dpw.f, ratio: r });
         rec.result = outcome(r, [{ id: at.id, pow: apw.p }], df, addLoss, dead, null, U, false);
-        if (r >= 1) enter[at.id] = { x: m.x, y: m.y };
+        if (r >= 1 && rec.result !== "even") enter[at.id] = { x: m.x, y: m.y };
         else lockBoth();
       }
       log.battles.push(rec);
@@ -1139,6 +1141,11 @@ input[type=checkbox]{width:22px;height:22px}
       if (retreat) retreat[T.id] = 1;
       return "half";
     }
+    if (P.evenTie && !decisive && Math.abs(r - 1) < 1e-9) {
+      addLoss(T.id, P.tieLoss);
+      addLoss(main, P.tieLoss);
+      return "even";
+    }
     if (r >= 1) {
       addLoss(T.id, 1);
       addLoss(main, 0.5);
@@ -1443,7 +1450,7 @@ input[type=checkbox]{width:22px;height:22px}
       res();
     };
   });
-  var BADGE = { destroy: "擊潰", half: "折損一半", push: "擊退", repulse: "攻不動", rout: "攻方大敗", tie: "僵持" };
+  var BADGE = { destroy: "擊潰", half: "折損一半", push: "擊退", even: "勢均力敵", repulse: "攻不動", rout: "攻方大敗", tie: "僵持" };
   // 守方被擠退時，攻方再往前壓這麼多（格）
   var PUSH_K = 0.14;
   // 互攻時攻勢被壓住的一軍：也往前衝，只是衝得短
@@ -4210,7 +4217,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         res();
       };
     });
-    const BADGE2 = { destroy: "擊潰", half: "折損一半", push: "擊退", repulse: "攻不動", rout: "攻方大敗", tie: "僵持" }, COL = { B: "#2456a6", R: "#b83227" }, OR2 = "#e07b00";
+    const BADGE2 = { destroy: "擊潰", half: "折損一半", push: "擊退", even: "勢均力敵", repulse: "攻不動", rout: "攻方大敗", tie: "僵持" }, COL = { B: "#2456a6", R: "#b83227" }, OR2 = "#e07b00";
     const api = {
       setView(o) {
         const ch = view.flip !== !!o.flip;
@@ -4690,6 +4697,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     destroy: (d) => `${d}被擊潰`,
     half: (d) => `${d}折損一半，後撤一格`,
     push: (d) => `${d}被擊退一格（守方折 1、攻方折 0.5）`,
+    even: (d) => `和${d}勢均力敵，雙方各折 0.5，誰也沒被打退（正面進攻要超過 1 倍才打得退）`,
     repulse: (d) => `攻不動${d}（攻方折 1、守方折 0.5）`,
     rout: (d) => `撞上${d}大敗，攻方各折損一半`,
     tie: () => "勢均力敵，雙方各折 0.5"
@@ -5815,7 +5823,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
   <li><b>後撤＝佯退</b>：直直往後退一格。對方這一回合如果從<b>正面</b>攻擊它，就會撲空、追進空出來的那一格，並陷入<b>陣亂</b>：下一回合攻擊 ×${P2.disAtk}、防守 ×${P2.disDef}（《孫子・軍爭》「佯北勿從」：敵人假裝敗退，不要追）。佯退騙不了從側面、背後來的攻擊；陣亂中的部隊後撤，也騙不了人。</li>
   <li><b>攻擊</b>：只能打前後左右相鄰的敵軍。把對方打到潰滅（擊潰，或無路可退而潰散），主攻的一軍就<b>順勢進佔</b>它原本的那一點；只是打退，主攻的一軍也<b>跟著進佔</b>它退出的那一點（見下面「追擊」）。<b>互相攻擊</b>：兩軍同時打對方時，攻勢較強的一方佔上風、照它的攻擊結算；較弱的一方不能把對方打退，但它的攻擊只要夠力（達到三分之二倍），打贏的一方也要多折 ${P2.counter}。打在對方<b>側面 ×${P2.side}</b>、<b>背後 ×${P2.rear}</b>（看對方的面向；鉤行側面不吃虧）。好幾軍打同一個目標，攻擊力相加。</li>
   <li><b>兵種與陣形</b>：戰車衝非方陣的步卒 ×${P2.carVsLoose}、撞方陣 ×${P2.carVsSquare}；方陣防守 ×${P2.squareDef}；錐行攻擊 ×${P2.coneAtk}、防守 ×${P2.coneDef}；橫陣攻擊 ×${P2.lineAtk}。</li>
-  <li><b>戰果</b>（攻擊力 ÷ 防守力）：1 倍以上，守方折損並後撤一格；不到 1 倍，攻方吃虧。<b>2 倍以上而且有人從側面或背後打，守方被擊潰</b>；全部從正面打，最多只折損一半。</li>
+  <li><b>戰果</b>（攻擊力 ÷ 防守力）：超過 1 倍，守方折損並後撤一格；剛好 1 倍（只從正面打）算勢均力敵，雙方各折 0.5，誰也不退；不到 1 倍，攻方吃虧。<b>2 倍以上而且有人從側面或背後打，守方被擊潰</b>；全部從正面打，最多只折損一半。</li>
   <li><b>僵持</b>：兩軍同時走進同一點，如果分不出勝負（勢均力敵，或佔上風的一方也攻不動），就<b>一起留在那一點上咬住</b>，不會各退一步。僵持中的一軍不能轉向、變陣、橫移，只能<b>猛攻</b>（擊鼓或下令前進）、<b>守住</b>，或<b>往後脫離</b>（這時不算佯退）。它的面向不變，所以另一軍可以趁它被咬住，從它的側面或背後打：用一軍牽制、另一軍側擊。在同一點上僵持時，高地不加成。</li>
   <li><b>被打退往哪裡退</b>：背向打它的那一軍退一格（好幾軍一起打，看攻勢最強的那一軍）。那一格出界、是樹林，或被任何部隊佔住，就改退向自己的後方；兩邊都退不了，才<b>潰散</b>。所以從側面打，會把對方擠向另一側；前後夾住、或把它逼到邊上，才是殺招（《孫子・九地》「死地」：無路可退的地方）。</li>
   <li><b>追擊</b>：把對方打退了，主攻的一軍就跟著往前，佔住對方退出的那一點，下一回合還貼著它（好幾軍一起打，由攻擊力最強的一軍進佔，其餘各軍收兵回原位）；沒打退就留在原地。進佔會離開原本的位置（例如下了高地），也可能被引進對方的口袋。不想追的話，單獨給這一軍下攻擊命令時，可以交代「打退不追，收兵回原位」。照金鼓、方案前進而打起來的一軍，一律打退就進佔。</li>

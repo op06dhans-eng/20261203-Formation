@@ -188,6 +188,8 @@ input[type=checkbox]{width:22px;height:22px}
     lowAtk: 0.75,
     lowDef: 0.75,
     // 上游被壅住、下游水位下降（river.low）時：在水中的攻守只打這個折（平常是 fordAtk、fordDef）。水淺好渡，正好引對方下水
+    buildDef: 0.5,
+    // 正在囊沙壅水的一軍：人手都去搬沙囊了，這一回合被攻擊，防守打折
     cutDef: 0.75,
     // 孤軍：大水沒退的時候，已經過了河、站在對岸的一軍，退路和援軍都被切斷，防守打折（濰水之戰：水大至，龍且軍大半不得渡）
     headDef: 1.25,
@@ -530,6 +532,10 @@ input[type=checkbox]{width:22px;height:22px}
       p *= P.cutDef;
       f.push("孤軍，退路被大水切斷×" + P.cutDef);
     }
+    if (t.bld && !meeting) {
+      p *= P.buildDef;
+      f.push("正在堆沙囊×" + P.buildDef);
+    }
     return { p, f };
   }
   var halfLoss = (s) => Math.ceil(s) / 2;
@@ -627,6 +633,7 @@ input[type=checkbox]{width:22px;height:22px}
         const u = U[side + nm];
         if (!u.alive) continue;
         const bld = build === side && !u.eng && u.x === dmAt[0] && u.y === dmAt[1];
+        if (bld) u.bld = true;
         const f = bld ? null : fl[nm];
         const k = bld ? "hold" : f ? f.k : o.signal === "drum" && u.plan !== "hold" ? "adv" : "hold";
         log.orders[u.id] = { k, form: f && f.form, flag: !!f, ...bld ? { build: true } : {} };
@@ -1103,6 +1110,7 @@ input[type=checkbox]{width:22px;height:22px}
         if (sn && !sn.lost && inSight(S, side, sn.x, sn.y) && !(nowW && cheb(sn, u) <= 1)) sn.lost = true;
       }
     }
+    for (const id of IDS) delete S.units[id].bld;
     S.round++;
     updateKnow(S);
     log.pre = pre;
@@ -1191,10 +1199,12 @@ input[type=checkbox]{width:22px;height:22px}
   // reveal：這一回合現身的敵軍，回頭看這一回合開始的畫面時照實畫出來（它原來躲在哪個渡口）
   function viewFor(S, side, reveal) {
     const en = enemyOf(side), units = {}, ghosts = [];
+    // 堰還沒築成、已經堆了幾回合沙囊的那一軍（這一方看得到沙囊才知道）
+    const dmV = damOf(S), piling = (u) => !!(dmV && S.dam && !S.dam.up && S.dam.prog > 0 && S.dam.who === u.side && damKnows(S, side) && u.alive && u.x === dmV.at[0] && u.y === dmV.at[1]);
     for (const id of IDS) {
       const u = S.units[id];
       if (u.side === side) {
-        units[id] = { ...u };
+        units[id] = { ...u, ...piling(u) ? { piling: true } : {} };
         continue;
       }
       const k = (S.know[side] || {})[id] || {};
@@ -1222,7 +1232,8 @@ input[type=checkbox]{width:22px;height:22px}
         str: k.live ? u.str : null,
         // 走出視線後，記得上一次看到的兵力和陣形（畫面上以「？」標示）
         seen: !k.live && k.str != null ? { str: k.str, form: k.form || null } : null,
-        live: !!k.live
+        live: !!k.live,
+        ...piling(u) ? { piling: true } : {}
       };
     }
     return { round: S.round, maxRounds: S.maxRounds, units, flank: S.flank, lost: S.lost, hui: S.hui, over: S.over, map: mapView(S.map, damKnows(S, side)) || null, cmd: S.cmd || "flag", gen: S.gen ? S.gen[side] : null, ...S.dam ? { dam: damView(S, side) } : {}, ...ghosts.length ? { ghosts } : {}, ...sightOf(S) && !S.over ? { vis: visCells(S, side) } : {} };
@@ -3788,11 +3799,43 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         }
       }
     }
+    // 命令箭頭：一條拱起來的帶子，從部隊頭上落到要去的那一點（貼地的箭頭會被部隊和名牌蓋住）
+    function arcArrow(A, B, col, w, op, toGround) {
+      const dx = B[0] - A[0], dz = B[1] - A[1], len = Math.hypot(dx, dz), ux = dx / len, uz = dz / len, nx = -uz, nz = ux;
+      const s = 4.5, e = toGround ? 1.5 : 7, L = len - s - e, hA = heightAt(A[0], A[1]) + 5.6, hB = heightAt(B[0], B[1]) + (toGround ? 0.9 : 3.6), headL = Math.min(6.5, L * 0.36);
+      const at = (d) => {
+        const t = d / L;
+        return [A[0] + ux * (s + d), hA + (hB - hA) * t + 3 * 4 * t * (1 - t), A[1] + uz * (s + d)];
+      };
+      const band = (hw, hh, dy, c, o) => {
+        const N = 18, pos = [], idx = [], Lb = L - headL;
+        for (let i = 0; i <= N; i++) {
+          const p = at(Lb * i / N);
+          pos.push(p[0] + nx * hw, p[1] + dy, p[2] + nz * hw, p[0] - nx * hw, p[1] + dy, p[2] - nz * hw);
+          if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2);
+        }
+        const b = at(Lb), tip = at(L), k = pos.length / 3;
+        pos.push(b[0] + nx * hh, b[1] + dy, b[2] + nz * hh, b[0] - nx * hh, b[1] + dy, b[2] - nz * hh, tip[0], tip[1] + dy, tip[2]);
+        idx.push(k, k + 1, k + 2);
+        const g = new T.BufferGeometry();
+        g.setAttribute("position", new T.Float32BufferAttribute(pos, 3));
+        g.setIndex(idx);
+        const m = new T.Mesh(g, new T.MeshBasicMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: T.DoubleSide }));
+        m.renderOrder = 9;
+        deco.add(m);
+      };
+      const hw = w * 0.62;
+      band(hw + 0.55, hw * 2.1 + 0.8, -0.06, 0xfff6dc, Math.min(1, op + 0.05));
+      band(hw, hw * 2.1, 0, col, Math.min(1, op + 0.1));
+    }
     function setArrows(list) {
       while (deco.children.length) {
         const m = deco.children.pop();
         m.geometry.dispose();
+        m.material.dispose();
       }
+      arrowDir = {};
+      for (const a of list || []) if (!a.path) arrowDir[a.from[0] + "," + a.from[1]] = [a.to[0] - a.from[0], a.to[1] - a.from[1]];
       for (const a of list || []) {
         const A = a.path ? a.path.map((p) => [wx(p[0]), wz(p[1])]) : [[wx(a.from[0]), wz(a.from[1])], [wx(a.to[0]), wz(a.to[1])]];
         const s0 = a.s0 ?? 9, e0 = a.e0 ?? (a.ring ? 9.5 : 6);
@@ -3809,12 +3852,17 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
           const L = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
           return [p[0] + (q[0] - p[0]) / L * d, p[1] + (q[1] - p[1]) / L * d];
         };
+        if (!a.path && Math.hypot(A[1][0] - A[0][0], A[1][1] - A[0][1]) > 6) {
+          arcArrow(A[0], A[1], a.col, a.w || 2.2, a.op || 0.85, !!a.ring);
+          continue;
+        }
         P2[0] = cut(P2[0], P2[1], s0);
         P2[P2.length - 1] = cut(P2[P2.length - 1], P2[P2.length - 2], e0);
         routeMesh(chaikin(P2, 3), a.col, a.w || 2.2, a.op || 0.85);
       }
     }
     let tagsOn = true, tagData = [], badgeData = [], marks = {};
+    let arrowDir = {};
     const css = document.createElement("style");
     css.textContent = `.z3tag{position:absolute;z-index:1;transform:translate(-50%,-100%);padding:1px 7px;border-radius:8px;font-size:12.5px;line-height:1.25;color:#fff;text-align:center;white-space:nowrap;border:2px solid #fff8;font-weight:700;text-shadow:0 1px 2px #0008}.z3tag small{display:block;font-weight:500;font-size:12px}.z3tag small.mod{font-weight:800;color:#ffe9a0;background:#0005;border-radius:5px;margin:1px -3px 0;padding:0 4px}.z3tag.B{background:#2456a6e6}.z3tag.R{background:#b83227e6}.z3tag i{font-style:normal;background:#e07b00;border-radius:999px;padding:0 6px;margin-left:4px;font-size:11px}
   .z3tag em{display:block;font-style:normal;font-size:11.5px;border-radius:6px;margin-top:1px;padding:0 4px}
@@ -3837,6 +3885,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       else if (u.wet) p.push(`未陳 守×${P.wetDef}`);
       if (dis) p.push(`陣亂 攻×${P.disAtk} 守×${P.disDef}`);
       if (cutOff(S, u)) p.push(`孤軍 守×${P.cutDef}`);
+      if (u.piling) p.push(`堆沙囊時 守×${P.buildDef}`);
       return p.map((z) => `<small class="mod">${z}</small>`).join("");
     }
     function line2(u) {
@@ -3851,17 +3900,20 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         const rows = [];
         for (const g of Object.values(G)) {
           if (g.gone || !g.u) continue;
-          const p = project(g.x, (g.type === "car" ? 7.5 : 6.2) + heightAt(g.x, g.z), g.z);
-          if (p) rows.push({ g, x: p[0], y: p[1] });
+          // 這一軍要走（或面對）的方向在畫面上是往上：名牌改掛在它後面，把前面的路和箭頭讓出來
+          const f = arrowDir[g.u.x + "," + g.u.y] || g.u.face || [0, 1], c0 = project(g.x, 2, g.z), c1 = project(g.x + f[0] * 10, 2, g.z - f[1] * 10);
+          const low = !!(c0 && c1 && c1[1] - c0[1] < -Math.abs(c1[0] - c0[0]) * 0.7), R = (g.ext ? Math.max(g.ext[0], g.ext[1]) : 6) + 1.5, fl = Math.hypot(f[0], f[1]) || 1;
+          const p = low ? project(g.x - f[0] / fl * R, 0.4 + heightAt(g.x, g.z), g.z + f[1] / fl * R) : project(g.x, (g.type === "car" ? 7.5 : 6.2) + heightAt(g.x, g.z), g.z);
+          if (p) rows.push({ g, x: p[0], y: p[1], low });
         }
         rows.sort((a, b) => a.y - b.y);
         for (let i = 0; i < rows.length; i++) for (let j = 0; j < i; j++) {
           const a = rows[i], b = rows[j];
-          if (Math.abs(a.x - b.x) < 92 && Math.abs(a.y - b.y) < 40) a.y = b.y + 40;
+          if (a.low === b.low && Math.abs(a.x - b.x) < 92 && Math.abs(a.y - b.y) < 40) a.y = b.y + 40;
         }
         for (const r of rows) {
           const u = r.g.u;
-          h += `<div class="z3tag ${u.side}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;opacity:${r.g.alpha}">${(view.me && u.side === view.me ? "我" : u.side === "B" ? "藍" : "紅") + NMT[u.nm]}${u.gen ? '<i style="background:#8a1c14">主將</i>' : ""}${r.g.dis ? "<i>陣亂</i>" : ""}${u.sham ? '<i style="background:#5b4a8a">佯渡</i>' : ""}${u.wet ? '<i style="background:#1f6fa8">未陳</i>' : curCells[u.x + "," + u.y] === "ford" ? '<i style="background:#1f6fa8">水中</i>' : ""}${cutOff({ map: curMap3 }, u) ? '<i style="background:#7a1f1f">孤軍</i>' : ""}${u.eng ? '<i style="background:#6b5d3a">僵持</i>' : ""}<small>${line2(u)}</small>${modLine(u, r.g.dis)}${marks[u.id] ? `<em style="background:${marks[u.id].col}">${marks[u.id].text}</em>` : ""}</div>`;
+          h += `<div class="z3tag ${u.side}" style="left:${r.x.toFixed(1)}px;top:${r.y.toFixed(1)}px;${r.low ? "transform:translate(-50%,3px);" : ""}opacity:${r.g.alpha}">${(view.me && u.side === view.me ? "我" : u.side === "B" ? "藍" : "紅") + NMT[u.nm]}${u.gen ? '<i style="background:#8a1c14">主將</i>' : ""}${r.g.dis ? "<i>陣亂</i>" : ""}${u.sham ? '<i style="background:#5b4a8a">佯渡</i>' : ""}${u.wet ? '<i style="background:#1f6fa8">未陳</i>' : curCells[u.x + "," + u.y] === "ford" ? '<i style="background:#1f6fa8">水中</i>' : ""}${cutOff({ map: curMap3 }, u) ? '<i style="background:#7a1f1f">孤軍</i>' : ""}${u.eng ? '<i style="background:#6b5d3a">僵持</i>' : ""}<small>${line2(u)}</small>${modLine(u, r.g.dis)}${marks[u.id] ? `<em style="background:${marks[u.id].col}">${marks[u.id].text}</em>` : ""}</div>`;
         }
       }
       for (const t of terrLabels) {
@@ -5053,7 +5105,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
   function aiBuild(S, side, ord) {
     if (!ord || ord.dam || !damCanBuild(S, side) || AI_OPT.noup.includes(side)) return ord;
     const d = damOf(S), en = enemyOf(side);
-    if (["L", "M", "R"].some((n) => S.units[en + n].alive && !hiddenFrom(S, side, S.units[en + n]) && Math.abs(S.units[en + n].x - d.at[0]) + Math.abs(S.units[en + n].y - d.at[1]) === 1) && rnd.f() < 0.5) return ord;
+    if (["L", "M", "R"].some((n) => S.units[en + n].alive && !hiddenFrom(S, side, S.units[en + n]) && Math.abs(S.units[en + n].x - d.at[0]) + Math.abs(S.units[en + n].y - d.at[1]) === 1) && rnd.f() < 0.85) return ord;
     return { ...ord, dam: true };
   }
   function aiDam(S, side, ord) {
@@ -6296,7 +6348,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
             o.marks.push({ id, text: how + (x.o.eng ? "：猛攻" : x.o.t === "atk" && !chasing(x) ? "：攻擊（不追）" : "：攻擊"), col: x.flag ? OK : OR });
           } else if (x.o.t === "turn") o.marks.push({ id, text: how + "：" + { turnL: "原地左轉", turnR: "原地右轉", turnB: "原地後轉" }[x.k], col: OK });
           else if (x.o.t === "form") o.marks.push({ id, text: how + "：變" + FORMN[x.o.form], col: OK });
-          else o.marks.push({ id, text: how + "：" + (x.o.blocked ? "過不去" : x.o.eng ? "守住" : x.build ? "囊沙壅水" : x.sham ? "佯渡" : "固守"), col: mcol });
+          else o.marks.push({ id, text: how + "：" + (x.o.blocked ? "過不去" : x.o.eng ? "守住" : x.build ? "囊沙壅水・守×" + P.buildDef : x.sham ? "佯渡" : "固守"), col: mcol });
           if (x.o.t === "turn") {
             const uu = units.find((z) => z.id === id);
             units[units.indexOf(uu)] = { ...uu, face: x.o.face };
@@ -6351,6 +6403,8 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       if (S.dam && damOf(S) && !damOf(S).side) {
         // 誰都能佔的上游山口：站上去的一方才看得到壅水；不知情的一方只知道河水變淺了
         const dm = damOf(S), at = Object.values(S.units).find((u) => u.alive && u.side === me && u.x === dm.at[0] && u.y === dm.at[1]);
+        const pl = Object.values(S.units).find((u) => u.alive && u.side !== me && u.piling);
+        if (pl) sit.push(["ok", `${unitName(pl, me)}正在上游山口堆沙囊：人手都在搬沙囊，它堆沙囊的回合被攻擊，防守 ×${P.buildDef}`]);
         if (damCanBuild(S, me)) sit.push(["ok", `${unitName(at, me)}站在上游山口：這裡河道很窄，可以下令「囊沙壅水」，用沙囊把河堵起來（${S.dam.prog ? `已經堵了 ${S.dam.prog}／${dm.build} 回合` : `要累計 ${dm.build} 回合，接戰的那一回合不算`}）`]);
         else if (S.dam.up && damReady(S, me)) sit.push(["ok", "堰築好了，山口有我軍守著：可以下令決開沙囊，把堵住的水一次放下去（整局一次）"]);
         else if (S.dam.up) sit.push(S.dam.by === me ? ["warn", "堰還在，但山口沒有我軍守著：這一回合不能決水。山口要是被對方佔走，決水的就變成對方"] : ["warn", "上游山口有堰，對方守著：泡在水裡的部隊，下一回合一開始就可能被大水沖走"]);
@@ -6432,7 +6486,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       let damCard = "", damKey = "";
       if (dmN && damCanBuild(S, me)) {
         damKey = "b";
-        damCard = `<div class="card damc"><h3>${dmAtU ? unitName(dmAtU, me) : "我軍"}佔住了上游山口</h3><p>這裡河道很窄，可以用沙囊把河堵起來（<b>囊沙壅水</b>）。這一軍要留在山口；沒有接戰的回合才算數，累計 ${dmN.build} 回合堰就築成，下游的水位會下降。${S.dam.prog ? `<b>已經堵了 ${S.dam.prog}／${dmN.build} 回合。</b>` : ""}</p><div class="row"><button class="btn big pick hui ${ui.dam ? "on" : ""}" data-dam="1">${ui.dam ? "✓ 這一回合囊沙壅水" : "囊沙壅水"}<small>${ui.dam ? "山口的一軍留在原地堵河（再按一次取消）" : "按下去，山口的一軍這一回合留在原地堵河"}</small></button></div></div>`;
+        damCard = `<div class="card damc"><h3>${dmAtU ? unitName(dmAtU, me) : "我軍"}佔住了上游山口</h3><p>這裡河道很窄，可以用沙囊把河堵起來（<b>囊沙壅水</b>）。這一軍要留在山口；沒有接戰的回合才算數，累計 ${dmN.build} 回合堰就築成，下游的水位會下降。<b>堆沙囊的那一回合人手都在搬沙囊，如果被攻擊，這一軍防守 ×${P.buildDef}。</b>${S.dam.prog ? `<b>已經堵了 ${S.dam.prog}／${dmN.build} 回合。</b>` : ""}</p><div class="row"><button class="btn big pick hui ${ui.dam ? "on" : ""}" data-dam="1">${ui.dam ? "✓ 這一回合囊沙壅水" : "囊沙壅水"}<small>${ui.dam ? "山口的一軍留在原地堵河（再按一次取消）" : "按下去，山口的一軍這一回合留在原地堵河"}</small></button></div></div>`;
       } else if (dmN && S.dam.up && damReady(S, me)) {
         damKey = "r";
         damCard = `<div class="card damc"><h3>堰築好了，山口有我軍守著</h3><p>可以把沙囊決開，讓堵住的水一次放下去（整局只有一次）：大水立刻沖下來，河裡站不住人，之後 ${P.floodRounds} 回合整條河過不去。</p><div class="row"><button class="btn big pick hui ${ui.dam ? "on" : ""}" data-dam="1">${ui.dam ? "✓ 這一回合決開沙囊" : "決開沙囊（整局一次）"}<small>${ui.dam ? "令一下大水立刻沖下來（再按一次取消）" : "什麼時候用，自己判斷"}</small></button></div></div>`;

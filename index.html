@@ -72,7 +72,7 @@ p{margin:6px 0}.sub{color:var(--mut);font-size:14px}
 .aud .ar{display:flex;gap:10px;padding:8px 12px;border-top:1px solid #e6dfcc;font-size:14px;line-height:1.6}
 .aud .ar .st{font-weight:800;font-size:20px;min-width:22px;text-align:center}
 .aud .ok .st{color:#1e8e5a}.aud .chg .st{color:#b07200}.aud .bad .st{color:#b3261e}.aud .ar.bad{background:#fdecea}
-.aud .ar i{font-style:normal;color:#7a7361}
+.aud .ar i{font-style:normal;color:#7a7361}.aud .evb{color:#b3261e}.aud .evn{color:#3d382c}.aud .ar.gone{background:#f1ede2;color:#6b6455}.aud .gone .st{color:#8a8372}
 .recbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:8px 0}
 .rectxt{width:100%;height:46vh;font-size:13px;line-height:1.5;box-sizing:border-box;border:1px solid #cdc6b2;border-radius:8px;padding:8px}
 .frmk{display:inline-block;background:#efe6cf;color:#5b4a1e;border-radius:6px;padding:0 7px;font-size:13px;font-weight:700;margin-left:6px}.btn.op small.frmb{display:block;font-size:12px;font-weight:600;opacity:.8}.engc{display:inline-block;background:#6b5d3a;color:#fff;border-radius:6px;padding:0 7px;font-size:13px;font-weight:700;margin-left:6px}
@@ -286,7 +286,8 @@ input[type=checkbox]{width:22px;height:22px}
   // ・高地：西岸上游一側是漢軍列陣的高處 (1,3)；東岸下游河邊有一座小山 (3,3)；兩軍營地旁各有山 (0,0)、(4,6)
   // ・誘敵的路線是正中間的渡口 (2,3)：漢軍從這裡渡河、佯退，楚軍從這裡追過來
   // 和圖不同的地方：彎的幅度放大了；兩個彎刻意排成轉 180 度相同（公平）；壅水處放在中線上，離雙方一樣遠（史實是漢軍控制）
-  var RIVER_MAP4 = { name: "夾水對陣", maxRounds: 12, river: { row: 3, ys: [3, 4, 3, 2, 3], fog: true, sight: 2, dam: { at: [0, 3], build: 2 }, hist: { name: "濰水", west: "B" } }, cells: { "0,3": "head", "1,4": "ford", "2,3": "ford", "3,2": "ford", "4,3": "ford", "1,3": "hill", "3,3": "hill", "0,0": "hill", "4,6": "hill" } };
+  var RIVER_MAP4 = { name: "夾水對陣", maxRounds: 12, river: { row: 3, ys: [3, 4, 3, 2, 3], fog: true, sight: 2, dam: { at: [0, 3], build: 1 }, hist: { name: "濰水", west: "B" } }, cells: { "0,3": "head", "1,4": "ford", "2,3": "ford", "3,2": "ford", "4,3": "ford", "1,3": "hill", "3,3": "hill", "0,0": "hill", "4,6": "hill" } };
+  var DEF_CMD = "free";
   var damOf = (S) => S && S.map && S.map.river && S.map.river.dam || null;
   // 堰口（或山口）有沒有這一方的一軍守著（僵持中的不算）；堰有主人的地圖只有主人算
   var damCtl = (S, side) => {
@@ -1451,6 +1452,15 @@ input[type=checkbox]{width:22px;height:22px}
     };
   });
   var BADGE = { destroy: "擊潰", half: "折損一半", push: "擊退", even: "勢均力敵", repulse: "攻不動", rout: "攻方大敗", tie: "僵持" };
+  var badgeTxt = (b) => {
+    const N3 = { L: "左軍", M: "中軍", R: "右軍" }, nm = (id) => (id[0] === "B" ? "藍軍" : "紅軍") + N3[id[1]];
+    const an = () => b.atk.map((a, i) => i && a.id[0] === b.atk[0].id[0] ? N3[a.id[1]] : nm(a.id)).join("、");
+    if (b.result === "rout" && b.atk) return an() + "攻勢失敗";
+    if (b.result === "repulse" && b.atk) return an() + "攻不動";
+    if (b.result === "destroy" && b.def) return nm(b.def) + "被擊潰";
+    if (b.result === "half" && b.def) return nm(b.def) + "折損一半";
+    return BADGE[b.result];
+  };
   // 守方被擠退時，攻方再往前壓這麼多（格）
   var PUSH_K = 0.14;
   // 互攻時攻勢被壓住的一軍：也往前衝，只是衝得短
@@ -1587,7 +1597,7 @@ input[type=checkbox]{width:22px;height:22px}
       const d = pre[b.def], atkSide = b.atk[0].id[0], good = ["destroy", "half", "push"].includes(b.result);
       const ab = atkBadges(b, log, base.me);
       const dpos = b.type === "meet" ? { x: b.x, y: b.y } : { x: d.x, y: d.y };
-      badges.push({ ...dpos, text: ab.top || BADGE[b.result], col: good ? col(atkSide) : col(b.def) });
+      badges.push({ ...dpos, text: ab.top || badgeTxt(b), col: good ? col(atkSide) : col(b.def) });
       if (ab.low) badges.push({ ...dpos, below: true, col: OR, text: ab.low });
       if (ab.up) badges.push({ ...dpos, up: true, col: OR, text: ab.up });
     }
@@ -4464,7 +4474,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
           }
           const d = pre[b.def], good = ["destroy", "half", "push"].includes(b.result), pos = b.type === "meet" ? { x: b.x, y: b.y } : { x: d.x, y: d.y };
           const ab = atkBadges(b, log, view.me);
-          badges.push({ ...pos, text: ab.top || BADGE2[b.result], col: good ? COL[b.atk[0].id[0]] : COL[b.def[0]] });
+          badges.push({ ...pos, text: ab.top || badgeTxt(b), col: good ? COL[b.atk[0].id[0]] : COL[b.def[0]] });
           if (ab.low) badges.push({ ...pos, below: true, col: OR2, text: ab.low });
           if (ab.up) badges.push({ ...pos, up: true, col: OR2, text: ab.up });
         }
@@ -4885,15 +4895,17 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
           st = "bad";
         } else got = "留在原地";
         const ev = [];
-        for (const b of log.battles) if (b.type === "attack" && b.def === id) ev.push(`遭${b.atk.map((a) => uname(a.id)).join("、")}攻擊`);
+        for (const b of log.battles) if (b.type === "attack" && b.def === id) ev.push(`遭${b.atk.map((a) => uname(a.id)).join("、")}攻擊` + (b.result === "rout" ? "：守住了，對方大敗" : b.result === "repulse" ? "：守住了" : b.result === "even" ? "：勢均力敵" : ""));
         if (mv.some((m) => m.retreat)) ev.push(mv.some((m) => m.retreat && m.away) ? "被擊退一格（背向攻擊者退）" : "被擊退一格");
         if (log.notes.some((n) => n.t === "routed" && n.id === id)) ev.push("無路可退，潰散");
         else if (log.notes.some((n) => n.t === "swept" && n.id === id)) ev.push("被大水沖走");
         const nb = log.notes.find((n) => (n.t === "build" || n.t === "dammed" || n.t === "nobuild") && n.id === id);
         if (nb) ev.push(nb.t === "build" ? `壅水第 ${nb.n}／${nb.of} 回合` : nb.t === "dammed" ? "堰築成了，下游水位下降" : "這一回合沒能壅水（接戰或離開了山口）");
-        else if (!u1.alive) ev.push("被擊潰");
+        else if (!u1.alive && !ev.some((z) => /潰散|沖走/.test(z))) ev.push("被擊潰");
+        if (u1.alive && u1.str < u.str - 1e-9) ev.push(`兵力 ${fmt(u.str)} → ${fmt(u1.str)}`);
         row.want = want.text;
-        row.got = got + (ev.length ? "；" + ev.join("，") : "");
+        row.got = got;
+        if (ev.length) row.ev = ev.join("，");
         if (want.t === "move") row.to = [want.x, want.y];
         if (want.t === "atk") row.tg = want.tg;
         if (st === "bad" || row.st !== "bad") row.st = st;
@@ -5311,7 +5323,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
   var SK = { blue: "B", red: "R" };
   var SIDES = ["blue", "red"];
   function makeHost(be, opt = {}) {
-    let H = { phase: "setup", S: null, setups: { blue: null, red: null }, ords: { blue: null, red: null }, logs: [], snaps: [], auto: !!opt.auto, maxRounds: P.maxRounds, game: 1, rev: 0, mapMode: window.ZF_ONLY || opt.mapMode || "river4", map: PLAIN_MAP, cmd: opt.cmd || "lead" };
+    let H = { phase: "setup", S: null, setups: { blue: null, red: null }, ords: { blue: null, red: null }, logs: [], snaps: [], auto: !!opt.auto, maxRounds: P.maxRounds, game: 1, rev: 0, mapMode: window.ZF_ONLY || opt.mapMode || "river4", map: PLAIN_MAP, cmd: opt.cmd || DEF_CMD };
     const plans = {};
     const genMap = () => H.mapMode === "plain" ? PLAIN_MAP : H.mapMode === "river" ? RIVER_MAP : H.mapMode === "river2" ? RIVER_MAP2 : H.mapMode === "river3" ? RIVER_MAP3 : H.mapMode === "river4" ? RIVER_MAP4 : randomMap(() => rnd.f());
     let onChange = opt.onChange || (() => {
@@ -5348,7 +5360,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     const pubLog = (log) => ({ round: log.round, moves: log.moves.filter((m) => !pubHide(log).includes(m.id)), notes: log.notes.filter((n) => !["wood", "genmove", "genlost", "gensucc", "build", "nobuild", "dammed"].includes(n.t) && !(n.id && pubHide(log).includes(n.id))), orders: {}, audit: null, ...log.flood ? { flood: log.flood } : {}, ...log.map0 ? { map0: mapView(log.map0, !log.damKnow), map1: mapView(log.map1, !log.damKnow) } : {}, battles: log.battles.map((b) => ({ ...b, text: { head: b.text.head, calc: "" } })) });
     function publish() {
       H.rev++;
-      const st = { phase: H.phase, game: H.game, ready: { blue: !!H.setups.blue, red: !!H.setups.red }, sent: { blue: !!H.ords.blue, red: !!H.ords.red }, maxRounds: H.maxRounds, rev: H.rev, map: H.map || PLAIN_MAP, mapMode: H.mapMode, cmd: H.cmd || "lead" };
+      const st = { phase: H.phase, game: H.game, ready: { blue: !!H.setups.blue, red: !!H.setups.red }, sent: { blue: !!H.ords.blue, red: !!H.ords.red }, maxRounds: H.maxRounds, rev: H.rev, map: H.map || PLAIN_MAP, mapMode: H.mapMode, cmd: H.cmd || DEF_CMD };
       const last = H.logs.length ? H.logs[H.logs.length - 1] : null, prev = H.snaps.length ? H.snaps[H.snaps.length - 1] : null;
       const fin = H.phase === "over" ? { S: H.S, logs: H.logs, setups: H.setups, snaps: H.snaps } : null;
       for (const s of SIDES) {
@@ -5369,7 +5381,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     }
     function start() {
       if (H.phase !== "setup" || !H.setups.blue || !H.setups.red) return false;
-      H.S = newGame(H.setups.blue, H.setups.red, { maxRounds: H.maxRounds, map: H.map || PLAIN_MAP, cmd: H.cmd || "lead" });
+      H.S = newGame(H.setups.blue, H.setups.red, { maxRounds: H.maxRounds, map: H.map || PLAIN_MAP, cmd: H.cmd || DEF_CMD });
       H.phase = "play";
       H.ords = { blue: null, red: null };
       H.logs = [];
@@ -5458,7 +5470,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       // 指揮方式：只有布陣階段可以換
       setCmd(mode) {
         if (H.phase !== "setup") return;
-        H.cmd = ["lead", "flag", "free"].includes(mode) ? mode : "lead";
+        H.cmd = ["lead", "flag", "free"].includes(mode) ? mode : DEF_CMD;
         publish();
       },
       // 換地圖：只有布陣階段可以換（開戰後地形不變）
@@ -5659,15 +5671,15 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     ford: `<b>渡口</b>：可以涉水過河，但要在水裡待一整回合。在水中攻擊 ×${P.fordAtk}、防守 ×${P.fordDef}，被打退就直接潰散；上岸後第一回合「未陳」，防守 ×${P.wetDef}。打贏了不會追進水裡。<b>水裡的部隊對岸看不到</b>（除非有一軍正對著它）；岸邊的一軍固守時可以<b>佯渡</b>，讓對岸以為它下水了。`
   });
   // 指揮方式（三種可切換）和「為什麼有指揮限制」的說明
-  var CUR_CMD = "lead", SEEN_INTRO = {}, CUR_MAP = null;
+  var CUR_CMD = DEF_CMD, SEEN_INTRO = {}, CUR_MAP = null;
   var CMDN = { lead: "主將親率", flag: "金鼓一旗", free: "自由指揮" };
   var CMD_WHY = "古代戰場沒有無線電。《孫子・軍爭》引《軍政》說：「言不相聞，故為金鼓；視不相見，故為旌旗。」主將只能靠金鼓和旗幟傳令，而且人只會在三軍當中的某一軍。";
   var CMD_LIST = {
     lead: "<li><b>主將親率的一軍</b>：你人在那裡，每回合都能直接下令。</li><li><b>再對另一軍下令</b>：每回合還能派人傳令，單獨指揮另外一軍（只能再指揮一軍）。</li><li><b>第三軍</b>：這一回合管不到。它照你上次交代的方案行動（繼續前進，或守在原地）。</li>",
     flag: "<li><b>金鼓</b>：全軍都聽得到的訊號。擊鼓，各軍照面向前進；鳴金，各軍停住。</li><li><b>一面旗</b>：每回合只能單獨指揮一軍，給它下一道精確的命令。</li><li><b>其餘兩軍</b>：只聽金鼓，所以只能一起進、一起停。</li>"
   };
-  var cmdIntro = (c) => c === "free" ? `<h2>這一局是自由指揮</h2><p>${CMD_WHY}</p><p>這一局<b>先不管這個限制</b>：每回合三軍都能各下一道令，用來熟悉操作，或和「主將親率」對照。</p><p>玩的時候可以想一想：真正的主將做不到這樣指揮，他要靠什麼讓三軍照他的意思作戰？</p>` : `<h2>你是主將，不是從天上看的玩家</h2><p>${CMD_WHY}</p><p>所以這個遊戲<b>故意不讓你每回合同時指揮三軍</b>：</p><ul class="rep">${CMD_LIST[c] || CMD_LIST.lead}</ul><p>這不是遊戲的缺陷，而是古代主將的真實處境。也因為這樣，戰前的部署、陣形和事先交代好的方案才那麼重要。</p><p class="sub">第 1 回合是開戰前的部署，三軍都能下令。整局另有一次「舉旝」，可以再同時指揮三軍。${c === "lead" ? "主將要換到別軍，得花一回合在路上。" : ""}</p>`;
-  var cmdCard = (c, btns = "") => `<div class="card"><h3>指揮方式：${CMDN[c]}</h3><div class="why"><p>${CMD_WHY}</p>${c === "free" ? "<p>這一局先不管這個限制：每回合三軍都能各下一道令。</p>" : `<p>所以你每回合不能同時指揮三軍：</p><ul class="rep">${CMD_LIST[c]}</ul>`}</div>${btns}</div>`;
+  var cmdIntro = (c) => c === "free" ? `<h2>你是主將：每回合替三軍各下一道令</h2><p>點一軍（點地圖上的部隊，或下面的卡片都可以），替它選這一回合要做什麼：前進、斜進、轉向、攻擊、後撤、變陣或固守。<b>三軍每回合都可以下令。</b></p><p><b>沒有下令的一軍會留在原地</b>（鳴金）。想讓沒下令的各軍一起照面向前進，把指揮欄上面的訊號改成擊鼓。</p><p class="sub">送出之前，指揮欄最下面會列出三軍這一回合各會怎麼動，可以再檢查一次。</p>` : `<h2>你是主將，不是從天上看的玩家</h2><p>${CMD_WHY}</p><p>所以這個遊戲<b>故意不讓你每回合同時指揮三軍</b>：</p><ul class="rep">${CMD_LIST[c] || CMD_LIST.lead}</ul><p>這不是遊戲的缺陷，而是古代主將的真實處境。也因為這樣，戰前的部署、陣形和事先交代好的方案才那麼重要。</p><p class="sub">第 1 回合是開戰前的部署，三軍都能下令。整局另有一次「舉旝」，可以再同時指揮三軍。${c === "lead" ? "主將要換到別軍，得花一回合在路上。" : ""}</p>`;
+  var cmdCard = (c, btns = "") => `<div class="card"><h3>指揮方式：${CMDN[c]}</h3><div class="why">${c === "free" ? "<p>每回合三軍都能各下一道令；沒有下令的一軍留在原地（訊號改成擊鼓，沒下令的才會照面向前進）。</p>" : `<p>${CMD_WHY}</p><p>所以你每回合不能同時指揮三軍：</p><ul class="rep">${CMD_LIST[c]}</ul>`}</div>${btns}</div>`;
   var mapKinds = (map) => ["hill", "mud", "wood", "river", "ford", "dam", "head"].filter((k) => Object.values(map && map.cells || {}).includes(k));
   // 照戰場排的地圖：哪一岸是誰
   var histNote = (map) => {
@@ -6099,12 +6111,39 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     const lost = [...(d.dropped || []).map((x) => `${NM2[x.u] || x.u}「${KN[x.k] || x.k}」（${x.why}）`), ...d.cut ? ["另有 " + d.cut + " 道超過上限"] : []];
     return { text: p.join("；") + "。", lost };
   }
-  function auditHtml(log, sides, lead) {
+  // 這一軍是在哪一回合、怎麼沒的（回顧裡，已經不在戰場的一軍也要有一欄交代）
+  function lostWhy(L, id) {
+    if (L.flood && (L.flood.swept || []).includes(id) || L.notes.some((n) => n.t === "swept" && n.id === id)) return "被大水沖走";
+    const b = L.battles.find((z) => z.atk && z.def === id);
+    const by = b ? `遭${b.atk.map((a) => uname(a.id)).join("、")}攻擊，` : "";
+    if (L.notes.some((n) => n.t === "routed" && n.id === id)) return by + "無路可退，潰散";
+    if (b) return by + "被擊潰";
+    const a = L.battles.find((z) => z.atk && z.atk.some((x) => x.id === id));
+    if (a) return `攻擊${uname(a.def)}失利，全軍潰散`;
+    const c = L.battles.find((z) => z.units && z.units.includes(id));
+    if (c) return `和${uname(c.units.find((x) => x !== id))}拚到全軍潰散`;
+    return "被擊潰";
+  }
+  function goneBefore(rounds, j) {
+    const g = {};
+    for (let q = 0; q < j; q++) {
+      const r = rounds[q];
+      if (!r || !r.pre || !r.post) continue;
+      for (const id of Object.keys(r.pre)) if (!g[id] && r.pre[id].alive && !(r.post[id] && r.post[id].alive)) g[id] = { round: r.log.round, why: lostWhy(r.log, id) };
+    }
+    return g;
+  }
+  var EVBAD = /擊退|潰|沖走/;
+  function auditHtml(log, sides, lead, gone) {
     if (!sides.length) return "";
     if (!log.audit) return '<p class="sub">這一回合沒有留下指揮紀錄（舊版本開的局）。</p>';
     return sides.filter((sd) => log.audit[sd]).map((sd) => {
       const a = log.audit[sd], d = decText(a.dec, lead);
-      return `<div class="aud ${sd}"><h4>${SIDE[sd]}軍這一回合的決策</h4><div class="dec">${esc(d.text)}${d.lost.length ? `<br><b style="color:#b3261e">沒有生效的命令：${esc(d.lost.join("、"))}</b>` : ""}</div>${a.rows.map((r) => `<div class="ar ${r.st}"><span class="st">${STMARK[r.st]}</span><div><b>${NM2[r.id[1]]}</b>　${esc(rowHead(r))}<br><i>預期</i>　${esc(r.want)}<br><i>實際</i>　${esc(r.got)}${r.note ? "<br><b>" + esc(r.note) + "</b>" : ""}</div></div>`).join("")}</div>`;
+      return `<div class="aud ${sd}"><h4>${SIDE[sd]}軍這一回合的決策</h4><div class="dec">${esc(d.text)}${d.lost.length ? `<br><b style="color:#b3261e">沒有生效的命令：${esc(d.lost.join("、"))}</b>` : ""}</div>${["L", "M", "R"].map((nm) => {
+        const rs = a.rows.filter((r) => r.id === sd + nm), g = gone && gone[sd + nm];
+        if (!rs.length) return g ? `<div class="ar gone"><span class="st">－</span><div><b>${NM2[nm]}</b>　已經不在戰場<br><i>結果</i>　<b class="evb">第 ${g.round} 回合${esc(g.why)}</b></div></div>` : "";
+        return rs.map((r) => `<div class="ar ${r.st}"><span class="st">${STMARK[r.st]}</span><div><b>${NM2[r.id[1]]}</b>　${esc(rowHead(r))}<br><i>預期</i>　${esc(r.want)}<br><i>實際</i>　${esc(r.got)}${r.ev ? `<br><i>結果</i>　<b class="${EVBAD.test(r.ev) ? "evb" : "evn"}">${esc(r.ev)}</b>` : ""}${r.note ? "<br><b>" + esc(r.note) + "</b>" : ""}</div></div>`).join("");
+      }).join("")}</div>`;
     }).join("");
   }
   function recText(rounds, sides, lead) {
@@ -6115,7 +6154,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         if (!a) continue;
         const d = decText(a.dec, lead);
         out.push(`${SIDE[sd]}軍決策：${d.text}${d.lost.length ? "沒有生效的命令：" + d.lost.join("、") : ""}`);
-        for (const r of a.rows) out.push(`　${STMARK[r.st]} ${NM2[r.id[1]]}｜${rowHead(r)}｜預期：${r.want}｜實際：${r.got}${r.note ? "｜" + r.note : ""}`);
+        for (const r of a.rows) out.push(`　${STMARK[r.st]} ${NM2[r.id[1]]}｜${rowHead(r)}｜預期：${r.want}｜實際：${r.got}${r.ev ? "｜結果：" + r.ev : ""}${r.note ? "｜" + r.note : ""}`);
       }
       out.push("戰報：" + (L.battles.length ? L.battles.map((b) => b.text.head).join("；") : "這一回合沒有交戰"));
       return out.join("\n");
@@ -6177,7 +6216,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         <div class="recbar">${busy ? '<button class="btn" data-rv="skip">略過這一段演出</button>' + (auto ? '<button class="btn" data-rv="stop">停止連續重播</button>' : "") : `<button class="btn go" data-rv="play">▶ 重播這一回合</button><button class="btn" data-rv="all">從第 1 回合連續重播</button>${ended ? '<button class="btn" data-rv="pre">回到這一回合開始前</button>' : ""}`}</div>
         <p class="sub">${busy ? "正在重播第 " + r.log.round + " 回合。" : ended ? "地圖上是這一回合結束時的位置。" : d.sides.length ? "地圖上是這一回合開始前的位置；箭頭和名牌下的小字，是各軍這一回合接到的命令。" : "地圖上是這一回合開始前的位置。"}${d.sides.length ? "按「重播」看實際發生的事，再和下面的紀錄對照。" : "按「重播」再看一次這一回合。"}</p>
         ${d.sides.length ? '<p class="sub"><b style="color:#1e8e5a">✓</b> 照命令執行　<b style="color:#b07200">△</b> 有照命令行動，但被戰況改變（遇敵、攻擊被壓住、先被打退）　<b style="color:#b3261e">✗</b> 程式沒有照命令做</p>' : '<p class="sub">投影畫面不顯示雙方的命令，戰役結束後才公開。</p>'}
-        ${auditHtml(r.log, r.sides, lead)}
+        ${auditHtml(r.log, r.sides, lead, goneBefore(d.rounds, i))}
         <div class="recbar">${d.sides.length ? '<button class="btn" data-rv="text">整場紀錄（文字，可以複製）</button>' : ""}<button class="btn" data-rv="close">${d.back || "回到遊戲"}</button></div></div>
         ${reportHtml(r.log, d.base.me)}`;
         if (!busy) drawStatic();
@@ -6280,9 +6319,9 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       return { rounds: h.map((x, i) => ({ log: x.log, pre: x.pre, post: h[i + 1] ? h[i + 1].pre : V.v.units })), sides: [me], base: { ...base(), vis: null }, back: "回到下令畫面" };
     }, () => render());
     function freshUi() {
-      ui = { signal: "drum", flags: {}, sel: null, hui: false, dam: false, genMove: null };
+      ui = { signal: V && cmdOf() === "free" ? "gong" : "drum", flags: {}, sel: null, hui: false, dam: false, genMove: null };
     }
-    const cmdOf = () => V && (V.v && V.v.cmd || V.cmd) || "lead";
+    const cmdOf = () => V && (V.v && V.v.cmd || V.cmd) || DEF_CMD;
     // 主將這一回合親率哪一軍（換軍途中、或所在一軍剛被擊潰時是 null）
     const genNow = () => cmdOf() === "lead" && V.v && V.v.gen && !ui.genMove ? V.v.gen.at : null;
     const freeAll = () => V.v.round === 1 || ui.hui || cmdOf() === "free";
@@ -6405,7 +6444,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       const mapOn = (m) => V && V.mapMode === m ? " on" : "";
       const mapBtns = soloHost && !sent && !ONLY ? `<p class="sub"><b>換地圖</b>（河川地圖有三張）：</p><div class="row"><button class="btn${mapOn("river4")}" data-map="river4">河川：夾水對陣（雙方條件相同）</button><button class="btn${mapOn("river")}" data-map="river">河川：泓水（藍軍渡河）</button><button class="btn${mapOn("river2")}" data-map="river2">河川：夾水而陳</button><button class="btn${mapOn("random")}" data-map="random">${V && V.mapMode === "random" ? "再換一張隨機地形" : "隨機地形（高地、泥淖、樹林）"}</button><button class="btn${mapOn("plain")}" data-map="plain">純平原</button></div>` : "";
       const cm = cmdOf();
-      const cmdBtns = soloHost && !sent ? `<div class="row">${["lead", "flag", "free"].map((c) => `<button class="btn pick ${cm === c ? "on" : ""}" data-cmd="${c}">${CMDN[c]}${c === "lead" ? "<small>建議</small>" : c === "flag" ? "<small>更嚴格</small>" : "<small>熟悉操作用</small>"}</button>`).join("")}</div>` : "";
+      const cmdBtns = soloHost && !sent ? `<div class="row">${["free", "lead", "flag"].map((c) => `<button class="btn pick ${cm === c ? "on" : ""}" data-cmd="${c}">${CMDN[c]}${c === "free" ? "<small>預設</small>" : c === "lead" ? "<small>加上古代通訊限制</small>" : "<small>限制最嚴</small>"}</button>`).join("")}</div>` : "";
       const genPick = cm === "lead" ? `<h3>主將在哪一軍</h3><div class="row">${["L", "M", "R"].map((n) => `<button class="btn pick ${(st.gen || "M") === n ? "on" : ""}" data-gen="${n}">${NM3[n]}</button>`).join("")}</div>
       <p class="sub">主將所在的一軍，每回合都能直接下令。對方看不到你的主將在哪一軍。開戰後要換軍，得花一回合在路上。</p>` : "";
       return `${mapCard(V && V.map, mapBtns)}${cmdCard(cm, cmdBtns)}<div class="card"><h2>秘密布陣</h2><p class="sub">對方只知道你們的總兵力（戰車 6 乘、步卒 180 人），看不到怎麼分配。</p>
@@ -6441,7 +6480,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         const dm = damOf(S), at = Object.values(S.units).find((u) => u.alive && u.side === me && u.x === dm.at[0] && u.y === dm.at[1]);
         const pl = Object.values(S.units).find((u) => u.alive && u.side !== me && u.piling);
         if (pl) sit.push(["ok", `${unitName(pl, me)}正在上游山口堆沙囊：人手都在搬沙囊，它堆沙囊的回合被攻擊，防守 ×${P.buildDef}`]);
-        if (damCanBuild(S, me)) sit.push(["ok", `${unitName(at, me)}站在上游山口：這裡河道很窄，可以下令「囊沙壅水」，用沙囊把河堵起來（${S.dam.prog ? `已經堵了 ${S.dam.prog}／${dm.build} 回合` : `要累計 ${dm.build} 回合，接戰的那一回合不算`}）`]);
+        if (damCanBuild(S, me)) sit.push(["ok", `${unitName(at, me)}站在上游山口：這裡河道很窄，可以下令「囊沙壅水」，用沙囊把河堵起來（${S.dam.prog ? `已經堵了 ${S.dam.prog}／${dm.build} 回合` : dm.build > 1 ? `要累計 ${dm.build} 回合，接戰的那一回合不算` : "只要這一回合沒有接戰，堰當回合就築成"}）`]);
         else if (S.dam.up && damReady(S, me)) sit.push(["ok", "堰築好了，山口有我軍守著：可以下令決開沙囊，把堵住的水一次放下去（整局一次）"]);
         else if (S.dam.up) sit.push(S.dam.by === me ? ["warn", "堰還在，但山口沒有我軍守著：這一回合不能決水。山口要是被對方佔走，決水的就變成對方"] : ["warn", "上游山口有堰，對方守著：泡在水裡的部隊，下一回合一開始就可能被大水沖走"]);
         else if (S.dam.prog > 0 && S.dam.who && S.dam.who !== me) sit.push(["warn", "對方在上游山口用沙囊堵河"]);
@@ -6524,7 +6563,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       let damCard = "", damKey = "";
       if (dmN && damCanBuild(S, me)) {
         damKey = "b";
-        damCard = `<div class="card damc"><h3>${dmAtU ? unitName(dmAtU, me) : "我軍"}佔住了上游山口</h3><p>這裡河道很窄，可以用沙囊把河堵起來（<b>囊沙壅水</b>）。這一軍要留在山口；沒有接戰的回合才算數，累計 ${dmN.build} 回合堰就築成，下游的水位會下降。<b>堆沙囊的那一回合人手都在搬沙囊，如果被攻擊，這一軍防守 ×${P.buildDef}。</b>${S.dam.prog ? `<b>已經堵了 ${S.dam.prog}／${dmN.build} 回合。</b>` : ""}</p><div class="row"><button class="btn big pick hui ${ui.dam ? "on" : ""}" data-dam="1">${ui.dam ? "✓ 這一回合囊沙壅水" : "囊沙壅水"}<small>${ui.dam ? "山口的一軍留在原地堵河（再按一次取消）" : "按下去，山口的一軍這一回合留在原地堵河"}</small></button></div></div>`;
+        damCard = `<div class="card damc"><h3>${dmAtU ? unitName(dmAtU, me) : "我軍"}佔住了上游山口</h3><p>這裡河道很窄，可以用沙囊把河堵起來（<b>囊沙壅水</b>）。這一軍要留在山口；${dmN.build > 1 ? `沒有接戰的回合才算數，累計 ${dmN.build} 回合堰就築成` : "只要這一回合沒有接戰，堰當回合就築成"}，下游的水位會下降。<b>堆沙囊的那一回合人手都在搬沙囊，如果被攻擊，這一軍防守 ×${P.buildDef}。</b>${S.dam.prog ? `<b>已經堵了 ${S.dam.prog}／${dmN.build} 回合。</b>` : ""}</p><div class="row"><button class="btn big pick hui ${ui.dam ? "on" : ""}" data-dam="1">${ui.dam ? "✓ 這一回合囊沙壅水" : "囊沙壅水"}<small>${ui.dam ? "山口的一軍留在原地堵河（再按一次取消）" : "按下去，山口的一軍這一回合留在原地堵河"}</small></button></div></div>`;
       } else if (dmN && S.dam.up && damReady(S, me)) {
         damKey = "r";
         damCard = `<div class="card damc"><h3>堰築好了，山口有我軍守著</h3><p>可以把沙囊決開，讓堵住的水一次放下去（整局只有一次）：大水立刻沖下來，河裡站不住人，之後 ${P.floodRounds} 回合整條河過不去。</p><div class="row"><button class="btn big pick hui ${ui.dam ? "on" : ""}" data-dam="1">${ui.dam ? "✓ 這一回合決開沙囊" : "決開沙囊（整局一次）"}<small>${ui.dam ? "令一下大水立刻沖下來（再按一次取消）" : "什麼時候用，自己判斷"}</small></button></div></div>`;
@@ -6532,11 +6571,11 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       if (damKey && damSeen !== damKey + S.dam.by) toast(damKey === "b" ? `${dmAtU ? unitName(dmAtU, me) : "我軍"}佔住了上游山口：可以囊沙壅水（看指揮欄最上面）` : "堰築好了：下游水位下降（看指揮欄最上面）", "#8a6412");
       damSeen = damKey ? damKey + S.dam.by : "";
       return `${damCard}${scout}<div class="card"><h3>${r1 ? "第 1 回合：開戰前部署，三軍各下一道令" : cm === "free" ? `第 ${S.round} 回合：三軍各下一道令` : lead ? `第 ${S.round} 回合：主將親率一軍，再對另一軍下令` : `第 ${S.round} 回合：金鼓＋一面旗`}</h3>
-      <div class="row sig"><button class="btn pick ${ui.signal === "drum" ? "on" : ""}" data-sig="drum">擊鼓<small>${lead ? "沒接到命令的，照方案行動" : "照面向前進"}</small></button><button class="btn pick ${ui.signal === "gong" ? "on" : ""}" data-sig="gong">鳴金<small>${lead ? "沒接到命令的，先停住" : "停在原地"}</small></button></div>
+      <div class="row sig"><button class="btn pick ${ui.signal === "drum" ? "on" : ""}" data-sig="drum">擊鼓<small>${cm === "free" ? "沒下令的一軍照面向前進" : lead ? "沒接到命令的，照方案行動" : "照面向前進"}</small></button><button class="btn pick ${ui.signal === "gong" ? "on" : ""}" data-sig="gong">鳴金<small>${cm === "free" ? "沒下令的一軍留在原地" : lead ? "沒接到命令的，先停住" : "停在原地"}</small></button></div>
       ${genRow}
-      ${r1 || cm === "free" ? "" : S.hui[me] ? `<div class="row"><button class="btn pick hui ${ui.hui ? "on" : ""}" data-hui="1">舉旝（整局一次）<small>${ui.hui ? "這一回合三軍都可以下令" : "用了，這一回合三軍都可以下令"}</small></button></div>` : '<p class="sub">大旗（旝）已經用過了。</p>'}
+      ${r1 || cm === "free" ? "" : S.hui[me] ? `<div class="row"><button class="btn pick hui ${ui.hui ? "on" : ""}" data-hui="1">舉旝（整局一次）<small>${ui.hui ? "✓ 這一回合三軍都可以下令" : "用了，這一回合三軍都可以下令"}</small></button>${ui.hui ? '<button class="btn pick" data-hui="1">取消舉旝<small>大旗留到以後再用</small></button>' : ""}</div>` : '<p class="sub">大旗（旝）已經用過了。</p>'}
       ${dmN ? "" : S.dam && damCanBuild(S, me) ? `<div class="row"><button class="btn pick hui ${ui.dam ? "on" : ""}" data-dam="1">囊沙壅水<small>${ui.dam ? "山口的一軍這一回合留在原地，用沙囊堵住河道" : `讓山口的一軍留在原地，用沙囊把河道堵起來。沒有接戰的回合才算數，累計 ${damOf(S).build} 回合堰就築成${S.dam.prog ? `（已經 ${S.dam.prog} 回合）` : ""}：下游水位會下降，之後守著山口的一方可以決水`}</small></button></div>` : S.dam && S.dam.up && (damOf(S).side === me || !damOf(S).side && damReady(S, me)) ? damReady(S, me) ? `<div class="row"><button class="btn pick hui ${ui.dam ? "on" : ""}" data-dam="1">決水（整局一次）<small>${ui.dam ? "令一下大水立刻沖下來" : `大水立刻到：現在已經在水裡的部隊不分敵我全部沖走，之後 ${P.floodRounds} 回合整條河過不去（已經過河的敵軍也就回不去、等不到援軍，成了孤軍）`}</small></button></div>` : '<p class="sub">上游的堰還在，但<b>堰口</b>（地圖上標著「堰口」的那一點）沒有我軍守著，這一回合不能決水。</p>' : ""}
-      <p class="sub">${r1 || cm === "free" ? "點一軍，替它選一道令；沒選的照金鼓行動。" : lead ? "點一軍下令：主將所在的一軍可以直接指揮，另外還能再對一軍下令；剩下的一軍照方案行動。" : "點一軍舉旗，單獨給它下一道令（一回合只能指一軍）；其餘各軍照金鼓行動。"}地圖上的綠圈是可以去的點，橘圈是可以打的敵軍。</p>
+      <p class="sub">${cm === "free" ? "點一軍，替它選一道令；沒選的一軍照上面的金鼓行動（鳴金留在原地，擊鼓照面向前進）。" : r1 ? "點一軍，替它選一道令；沒選的照金鼓行動。" : lead ? "點一軍下令：主將所在的一軍可以直接指揮，另外還能再對一軍下令；剩下的一軍照方案行動。" : "點一軍舉旗，單獨給它下一道令（一回合只能指一軍）；其餘各軍照金鼓行動。"}地圖上的綠圈是可以去的點，橘圈是可以打的敵軍。</p>
       ${cards}
       ${planHtml(it, ui.signal, "送出後，這一回合三軍會這樣動", ui.dam)}
       <div class="row"><button class="btn big go" data-send="1">送出命令</button></div></div>${recCard((V.hist || []).length)}${showRep && V.last ? reportHtml(V.last.log, me) : ""}`;
@@ -6695,8 +6734,8 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
           const k = Object.keys(ui.flags).filter((n) => n !== genNow());
           if (k.length > 1) {
             for (const n of k.slice(1)) delete ui.flags[n];
-            toast("收回大旗：命令只保留" + NM3[k[0]], OR);
-          }
+            toast("取消舉旝：大旗留著以後用，命令只保留" + NM3[k[0]], OR);
+          } else toast("已取消舉旝：大旗還在，以後還能用");
         } else toast("舉旝：這一回合三軍都可以下令");
       } else if (d.op) {
         const id = t.closest("[data-sel]").dataset.sel;
@@ -6796,14 +6835,14 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         stage.clear();
         panel.innerHTML = `<div class="card"><h2>掃條碼加入</h2><p class="sub">這一頁不會顯示任何一方的部署。紅藍兩隊各用一台裝置掃自己的條碼；兩隊在不同教室時，把條碼下面的網址傳給那一隊也可以。</p>${qrBlock()}</div>
         <div class="card">${controls()}
-        <div class="row"><button class="btn" data-a="master">進入主控畫面（看得到雙方部署，不要投影）</button></div></div>${cmdCard(H.cmd || "lead")}`;
+        <div class="row"><button class="btn" data-a="master">進入主控畫面（看得到雙方部署，不要投影）</button></div></div>${cmdCard(H.cmd || DEF_CMD)}`;
         return;
       }
       if (playing) return;
       if (review.active && review.render()) return;
       const last = H.logs.length ? H.logs[H.logs.length - 1] : null;
       let extra = "";
-      if (H.phase === "setup") extra = `<p><b>指揮方式</b>：${CMDN[H.cmd || "lead"]}</p><div class="row">${["lead", "flag", "free"].map((c) => `<button class="btn pick ${(H.cmd || "lead") === c ? "on" : ""}" data-a="cmd-${c}">${CMDN[c]}${c === "lead" ? "<small>建議</small>" : c === "flag" ? "<small>更嚴格</small>" : "<small>熟悉操作用</small>"}</button>`).join("")}</div><p class="sub">主將親率：主將所在的一軍，再對另一軍下令，第三軍照方案。金鼓一旗：只有一面旗，其餘只聽金鼓。自由指揮：三軍每回合都能下令。開戰後不能換。</p><p><b>地形</b>：${H.map && H.map.river ? `${H.map.name}（河川）：${riverGoal(H.map)}${damGoal(H.map)}` : mapKinds(H.map).length ? mapKinds(H.map).map((k) => TERRAIN[k].name).join("、") + "（隨機）" : "純平原"}</p><div class="row"${ONLY ? ' style="display:none"' : ""}><button class="btn" data-a="map-random">換一張地圖</button><button class="btn" data-a="map-plain">純平原</button><button class="btn ${H.mapMode === "river" ? "on" : ""}" data-a="map-river">河川：泓水（藍軍渡河）</button><button class="btn ${H.mapMode === "river2" ? "on" : ""}" data-a="map-river2">河川：夾水而陳</button><button class="btn ${H.mapMode === "river3" ? "on" : ""}" data-a="map-river3">河川：濰水舊版（藍軍一開始就有堰）</button><button class="btn ${H.mapMode === "river4" ? "on" : ""}" data-a="map-river4">河川：夾水對陣（雙方條件相同；同學的畫面不會出現戰役名稱）</button></div>${ONLY ? "" : '<p class="sub">換地圖後，已送出的布陣仍然有效；同學的畫面會立刻換成新地形，可以請他們再調整。</p>'}<p>${tag("blue")}　${H.setups.blue ? setupTxt(H.setups.blue) : "尚未送出"}</p><p>${tag("red")}　${H.setups.red ? setupTxt(H.setups.red) : "尚未送出"}</p><div class="row"><span>回合上限</span><button class="btn rnd" data-a="max-">－</button><b class="num">${H.maxRounds}</b><button class="btn rnd" data-a="max+">＋</button></div>`;
+      if (H.phase === "setup") extra = `<p><b>指揮方式</b>：${CMDN[H.cmd || DEF_CMD]}</p><div class="row">${["free", "lead", "flag"].map((c) => `<button class="btn pick ${(H.cmd || DEF_CMD) === c ? "on" : ""}" data-a="cmd-${c}">${CMDN[c]}${c === "free" ? "<small>預設</small>" : c === "lead" ? "<small>加上古代通訊限制</small>" : "<small>限制最嚴</small>"}</button>`).join("")}</div><p class="sub">自由指揮（預設）：三軍每回合都能下令。主將親率：主將所在的一軍，再對另一軍下令，第三軍照方案。金鼓一旗：只有一面旗，其餘只聽金鼓。開戰後不能換。</p><p><b>地形</b>：${H.map && H.map.river ? `${H.map.name}（河川）：${riverGoal(H.map)}${damGoal(H.map)}` : mapKinds(H.map).length ? mapKinds(H.map).map((k) => TERRAIN[k].name).join("、") + "（隨機）" : "純平原"}</p><div class="row"${ONLY ? ' style="display:none"' : ""}><button class="btn" data-a="map-random">換一張地圖</button><button class="btn" data-a="map-plain">純平原</button><button class="btn ${H.mapMode === "river" ? "on" : ""}" data-a="map-river">河川：泓水（藍軍渡河）</button><button class="btn ${H.mapMode === "river2" ? "on" : ""}" data-a="map-river2">河川：夾水而陳</button><button class="btn ${H.mapMode === "river3" ? "on" : ""}" data-a="map-river3">河川：濰水舊版（藍軍一開始就有堰）</button><button class="btn ${H.mapMode === "river4" ? "on" : ""}" data-a="map-river4">河川：夾水對陣（雙方條件相同；同學的畫面不會出現戰役名稱）</button></div>${ONLY ? "" : '<p class="sub">換地圖後，已送出的布陣仍然有效；同學的畫面會立刻換成新地形，可以請他們再調整。</p>'}<p>${tag("blue")}　${H.setups.blue ? setupTxt(H.setups.blue) : "尚未送出"}</p><p>${tag("red")}　${H.setups.red ? setupTxt(H.setups.red) : "尚未送出"}</p><div class="row"><span>回合上限</span><button class="btn rnd" data-a="max-">－</button><b class="num">${H.maxRounds}</b><button class="btn rnd" data-a="max+">＋</button></div>`;
       if (H.phase === "play") extra = (H.S.gen ? `<p class="sub">主將位置：${["blue", "red"].map((s) => SN[s] + (H.S.gen[SK[s]].at ? "在" + NM3[H.S.gen[SK[s]].at] : "轉移中")).join("；")}</p>` : "") + ["blue", "red"].map((s) => `<p>${tag(s)}　${H.ords[s] ? esc(ordTxt(s, H.ords[s])) : "尚未下令"}</p>`).join("");
       panel.innerHTML = `<div class="card">${controls()}${extra}
       <div class="row"><button class="btn" data-a="bot-blue">電腦代下：藍軍</button><button class="btn" data-a="bot-red">電腦代下：紅軍</button></div>
@@ -6863,7 +6902,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     };
     host.onChange(async (h) => {
       H = h;
-      CUR_CMD = H.cmd || "lead";
+      CUR_CMD = H.cmd || DEF_CMD;
       CUR_MAP = H.S && H.S.map || H.map || null;
       stage.setMap(CUR_MAP);
       const last = H.logs.length ? H.logs[H.logs.length - 1] : null, pk = last ? `${H.game}:${last.round}:${H.logs.length}` : "";

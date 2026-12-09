@@ -6050,6 +6050,12 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     }
     return st;
   }
+  // 史實說明影片（課後播）：只有照史實排的地圖才有。preload="none"：沒按播放之前不會下載
+  var HIST_VIDEO = window.ZF_VIDEO || "https://op06dhans-eng.github.io/20261218-battle-by-the-river/history.mp4";
+  function histVideo(map0) {
+    if (!(map0 && map0.river && map0.river.hist)) return "";
+    return `<div class="card histv"><h3>史實說明影片：這一仗在歷史上是怎麼打的</h3><p class="sub">約 2 分 40 秒，沒有聲音，有字幕。可以按右下角放大到全螢幕。</p><video controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:#000" src="${HIST_VIDEO}"></video><p class="sub">播不出來的話，<a href="${HIST_VIDEO}" target="_blank" rel="noopener">在新分頁開啟影片</a>。</p></div>`;
+  }
   function riverReview(fin) {
     const st = riverStats(fin);
     if (!st) return "";
@@ -6084,7 +6090,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       } else if (dm) li.push(`<li><b>三、以水佐攻</b>：這張地圖的堰在${SN2[en]}手上。</li>`);
       return `<div class="style ${sd === "B" ? "sb" : "sr"}"><p>${tag(sd)}　<b class="big2">${LV[x.level]}</b></p><ul class="rep rv">${li.join("")}</ul></div>`;
     };
-    return `${histCard(map0)}<div class="card"><h3>這條河，雙方各用到第幾層</h3><p class="sub">河在戰場上有三層用法，一層比一層主動：<b>一、憑河阻絕</b>，讓對方過不來；<b>二、半渡而擊</b>，等對方渡到一半、陣還沒列好時打它，或者引它下水；<b>三、以水佐攻</b>，先佔上游壅水，等對方半渡時決水：沖走水裡的，同時切斷已經過河的退路。</p>${one("B")}${one("R")}
+    return `${histCard(map0)}${histVideo(map0)}<div class="card"><h3>這條河，雙方各用到第幾層</h3><p class="sub">河在戰場上有三層用法，一層比一層主動：<b>一、憑河阻絕</b>，讓對方過不來；<b>二、半渡而擊</b>，等對方渡到一半、陣還沒列好時打它，或者引它下水；<b>三、以水佐攻</b>，先佔上游壅水，等對方半渡時決水：沖走水裡的，同時切斷已經過河的退路。</p>${one("B")}${one("R")}
     <p class="quote">「絕水必遠水；客絕水而來，勿迎之於水內，令半濟而擊之，利。」（《孫子・行軍》）<br><span class="sub">白話：渡過河之後要離河遠一點；敵人渡河來攻，不要在水裡迎擊，等它渡到一半再打最有利。</span></p>${dm ? '<p class="quote">「乃夜令人為萬餘囊，滿盛沙，壅水上流，引軍半渡，擊龍且，詳（佯）不勝，還走。…信使人決壅囊，水大至。龍且軍大半不得渡，即急擊，殺龍且。龍且水東軍散走。」（《史記・淮陰侯列傳》）<br><span class="sub">白話：韓信連夜叫人做了一萬多個沙囊，在上游把河堵住，再帶兵渡到一半去打龍且，假裝打不贏往回跑；龍且追過河，韓信就叫人決開沙囊，大水沖了下來。龍且的軍隊大半過不了河，韓信立刻回頭猛攻，殺了龍且；留在東岸的楚軍四散逃走。</span></p><p class="quote">「韓信為圖將敵軍分而為二，以爭取決戰兵力之優勢，乃夜令人為萬餘囊盛沙，以壅塞濰水之上流，然後引軍涉水擊龍且陣。…信俟龍且軍半渡，乃使人決壅囊，於是上流之水奔騰而至，將龍且軍沖隔於東西兩岸，信乃揮其全軍猛烈還擊，遂大破之。」（《中國歷代戰爭史》第三冊，第五卷第七章〈韓信襲齊及濰水之戰〉，頁 73，附圖三–九〇）<br><span class="sub">重點：決水不只是沖走水裡的人。大水把龍且的軍隊切成兩半，已經過河的回不去、沒過河的過不來，韓信用全軍去打過了河的那一半。所以遊戲裡決水之後，整條河有 ' + P.floodRounds + ' 回合過不去。</span></p>' : ""}</div>`;
   }
   function finalHtml(fin) {

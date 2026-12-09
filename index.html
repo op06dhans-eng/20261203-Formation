@@ -7324,6 +7324,17 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     });
     render();
   }
+  // 連線程式載不到：最常見是在 Claude 的檔案預覽視窗裡打開（預覽會擋掉外部程式），其次是沒有網路
+  function netFail() {
+    const web = window.ZF_ONLINE || "";
+    document.body.classList.add("entry");
+    bar.innerHTML = `<b>${TITLE}</b>`;
+    panel.innerHTML = `<div class="card"><h2>載不到連線程式，房間開不起來</h2><p>開房間和加入房間，要先從網路載入連線程式。這個視窗把它擋掉了，或是這台裝置現在沒有網路。</p><ul><li><b>如果你是在 Claude 的檔案預覽裡打開這個檔案：</b>預覽視窗會擋掉外部的程式，所以連不上。請把這個 HTML 檔下載到電腦，用 Chrome、Edge 或 Safari 開啟。</li>${web ? `<li>或是直接用瀏覽器開遊戲網址：<a href="${web}" target="_blank" rel="noopener">${web}</a></li>` : ""}<li>如果是網路的問題：連上網路之後按「重試」。</li></ul><div class="row"><button class="btn big go" data-netretry="1">重試</button><button class="btn" data-nethome="1">回首頁</button></div><p class="sub">單人對電腦不需要連線，回首頁就可以玩。</p></div>`;
+    panel.onclick = (e) => {
+      if (e.target.closest("[data-netretry]")) location.reload();
+      else if (e.target.closest("[data-nethome]")) location.search = "";
+    };
+  }
   async function boot() {
     panel.onclick = null;
     stage.onPick(null);
@@ -7337,7 +7348,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       return home();
     }
     const be = await makeBackend();
-    if (!be) return;
+    if (!be) return netFail();
     if (SOLO) {
       const other = OTHER[SOLO];
       const host = makeHost(be, { auto: true, autoStart: true, autoDelay: 400, fresh: true }), epoch = EPOCH;

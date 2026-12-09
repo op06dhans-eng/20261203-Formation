@@ -33,6 +33,34 @@ body{display:flex;flex-direction:column}
 }
 #turn{display:none}
 @media (orientation:landscape) and (max-height:480px){#turn{display:block;position:fixed;right:8px;bottom:6px;z-index:6;font-size:12px;background:#fffd;color:var(--mut);border-radius:999px;padding:2px 10px}}
+body.hson{overflow:hidden}
+body.hson #board,body.hson #board.s3d{display:block!important;position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;z-index:90;border:0;background:#14100a}
+body.hson .sttool,body.hson #turn,body.hson #net{display:none!important}
+#hsbg{position:fixed;inset:0;z-index:89;background:#14100a}
+#board .hsnight{position:absolute;inset:0;z-index:3;background:rgba(14,26,66,.34);pointer-events:none}
+#hstt{position:fixed;left:14px;top:12px;z-index:93;padding:5px 14px;border-radius:8px;background:rgba(20,16,10,.78);color:#ffd76a;font-weight:700;font-size:clamp(16px,2.2vw,28px);pointer-events:none}
+#hscap{position:fixed;left:0;right:0;bottom:0;z-index:93;padding:14px clamp(14px,4.6vw,60px) 20px;background:linear-gradient(transparent,rgba(20,16,10,.82) 38%);color:#fff;font-weight:600;font-size:clamp(16px,2.1vw,27px);line-height:1.45;text-shadow:0 1px 3px #000;text-align:center;pointer-events:none}
+#hscap b{color:#fff3c4}#hsui .q{color:#ffd76a;font-weight:500}
+#hscard{position:fixed;inset:0;z-index:92;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.1vw,14px);padding:0 4vw;background:radial-gradient(ellipse at center,rgba(20,15,8,.78),rgba(20,15,8,.5) 70%,rgba(20,15,8,.3));color:#fff;text-shadow:0 2px 6px #000;text-align:center;opacity:0;pointer-events:none}
+#hscard .c1{font-size:clamp(44px,9.2vw,118px);font-weight:700;letter-spacing:.22em;margin-right:-.22em;color:#ffe9a8;border-top:3px solid #c9952b;border-bottom:3px solid #c9952b;padding:.08em .4em .12em;margin-bottom:.12em}
+#hscard .c2{font-size:clamp(20px,3.4vw,44px);font-weight:700;letter-spacing:.06em}
+#hscard .c3{font-size:clamp(15px,2.35vw,30px);color:#f3e6c2;margin-top:6px}
+#hscard .c4{font-size:clamp(15px,2.5vw,32px);text-align:left;width:min(860px,88vw)}
+#hscard .end{color:#ffd76a;margin-top:.8em}
+#hsbar{position:fixed;right:8px;top:8px;z-index:96;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;max-width:calc(100vw - 16px)}
+#hsbar span{color:#fff;font-size:14px;text-shadow:0 1px 3px #000;padding:0 4px}
+#hsbar button{font:inherit;font-size:15px;font-weight:700;border:2px solid #fff9;background:#2b2a26dd;color:#fff;border-radius:10px;padding:6px 12px;min-height:38px;cursor:pointer}
+#hsbar button:disabled{opacity:.4;cursor:default}
+@media (orientation:portrait){
+  body.hson #board,body.hson #board.s3d{top:52px;height:calc(62vh - 52px);height:calc(62dvh - 52px)}
+  #hstt{top:60px;left:8px}
+  #hscap{top:62vh;top:62dvh;background:#14100a;padding:14px 16px;font-size:clamp(16px,4.5vw,24px)}
+  #hscard{top:52px}
+  #hscard .c1{font-size:16vw}#hscard .c2{font-size:5.6vw}#hscard .c3{font-size:4.2vw}#hscard .c4{font-size:4.4vw}
+  #hsbar{left:6px;right:6px;top:6px;gap:4px;flex-wrap:nowrap;justify-content:space-between;max-width:none}
+  #hsbar button{font-size:13px;padding:5px 7px;min-height:38px;white-space:nowrap}
+  #hsbar span{font-size:12px;padding:0;white-space:nowrap}
+}
 body.entry #board{display:none}
 body.entry #panel{flex:1 1 auto}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0 0 10px}
@@ -4333,6 +4361,10 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         fit();
         resetCam();
       },
+      camSet(o) {
+        intro = null;
+        Object.assign(cam, o);
+      },
       rotate(d) {
         intro = null;
         cam.yaw += d;
@@ -4754,6 +4786,12 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       },
       onPick(f) {
         pick = f;
+      },
+      // 史實說明動畫用：指定鏡頭；不給就回正
+      cam(o) {
+        if (mode !== "3d" || !ensure3()) return;
+        if (o) sc.camSet(o);
+        else sc.resetCam();
       },
       async play(lastRound, post, base, ctl) {
         // 河會變的地圖：演出時用這一回合開始前的河，演完換成結束時的河
@@ -6050,12 +6088,253 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     }
     return st;
   }
-  // 史實說明影片（課後播）：只有照史實排的地圖才有。preload="none"：沒按播放之前不會下載
-  var HIST_VIDEO = window.ZF_VIDEO || "https://op06dhans-eng.github.io/20261218-battle-by-the-river/history.mp4";
+  // 史實說明動畫（課後播）：用遊戲自己的戰場把這一仗從頭演一遍，不靠影片檔，沒有網路也能播。只有照史實排的地圖才有
   function histVideo(map0) {
     if (!(map0 && map0.river && map0.river.hist)) return "";
-    return `<div class="card histv"><h3>史實說明影片：這一仗在歷史上是怎麼打的</h3><p class="sub">約 2 分 40 秒，沒有聲音，有字幕。可以按右下角放大到全螢幕。</p><video controls playsinline preload="none" style="display:block;width:100%;aspect-ratio:16/9;border-radius:10px;background:#000" src="${HIST_VIDEO}"></video><p class="sub">播不出來的話，<a href="${HIST_VIDEO}" target="_blank" rel="noopener">在新分頁開啟影片</a>。</p></div>`;
+    return `<div class="card histv"><h3>史實說明動畫：這一仗在歷史上是怎麼打的</h3><p class="sub">約 2 分 40 秒，直接在這個戰場上演出來，有字幕、沒有聲音。可以暫停，也可以一段一段看。</p><div class="row"><button class="btn big go" data-hist="1">▶ 播放史實說明動畫</button></div></div>`;
   }
+  var HS = (() => {
+    const Q = (t) => `<span class="q">${t}</span>`, F = 1e3 / 24;
+    // 每一段：at＝停在第幾回合結束後的畫面；k＝演出第幾回合。時間是毫秒，lead、tail、max 是 24 分之一秒
+    const SC = [
+      { title: "", at: 0, tail: 408, max: 420,
+        cam: [[0, { yaw: 1.15, pitch: 0.3, dist: 300, tx: 0, tz: 0 }], [8000, { yaw: 0.55, pitch: 0.35, dist: 230, tx: 0, tz: 0 }], [17000, { yaw: 0.2, pitch: 0.42, dist: 200, tx: 0, tz: 0 }]],
+        cards: [[300, 5200, '<div class="c2">剛才那一場紅藍對抗</div><div class="c2">其實是歷史上真正打過的一仗</div>'], [5700, 16700, '<div class="c1">濰水之戰</div><div class="c3">漢四年（西元前 203 年）冬</div><div class="c3">韓信　對　龍且</div>']],
+        cap: [[0, ""]] },
+      { title: "一、兩軍隔著濰水列陣", at: 0, tail: 440, max: 450,
+        cam: [[0, { yaw: 0.2, pitch: 0.42, dist: 200, tx: 0, tz: 0 }], [5000, { yaw: 0.35, pitch: 0.45, dist: 105, tx: -4, tz: 46 }], [6500, { yaw: 0.35, pitch: 0.45, dist: 105, tx: -4, tz: 46 }], [11500, { yaw: 0.25, pitch: 0.42, dist: 118, tx: 4, tz: -52 }], [13000, { yaw: 0.25, pitch: 0.42, dist: 118, tx: 4, tz: -52 }], [18000, { yaw: 0, pitch: 0.64, dist: 185, tx: 0, tz: 4 }]],
+        cap: [[0, "西岸（藍軍）是<b>漢軍</b>，主將<b>韓信</b>。他剛襲破齊國的都城臨淄，一路追到濰水"], [6300, "東岸（紅軍）是<b>齊楚聯軍</b>：齊王田廣向楚求救，項羽派大將<b>龍且</b>來救，號稱二十萬"], [12800, "兩軍隔著濰水列陣" + Q("（《史記・淮陰侯列傳》：「與信夾濰水陳」）")]] },
+      { title: "二、龍且輕敵", at: 0, tail: 400, max: 410,
+        cam: [[0, { yaw: 0.4, pitch: 0.42, dist: 78, tx: 0, tz: -92 }], [16500, { yaw: -0.25, pitch: 0.36, dist: 62, tx: 0, tz: -98 }]],
+        cap: [[0, "有人勸龍且：漢軍遠道而來，只求速戰。不如堅守不出，等齊地各城起來反漢，漢軍沒有糧食，自然不戰而降"], [8200, "龍且不聽：" + Q("「吾平生知韓信為人，易與耳。」") + "不打就贏，又算什麼功勞？他決定決戰"]] },
+      { title: "三、夜裡，上游", k: 2, night: true, lead: 30, tail: 70,
+        cam: [[0, { yaw: 0.35, pitch: 0.62, dist: 120, tx: 0, tz: 8 }], [2500, { yaw: 0.5, pitch: 0.42, dist: 72, tx: -30, tz: 6 }], [9000, { yaw: 0.62, pitch: 0.38, dist: 60, tx: -40, tz: 6 }]],
+        cap: [[0, "開戰前一夜，韓信派人帶著一萬多個裝滿沙的袋子，悄悄到了上游"]] },
+      { title: "三、夜裡，上游", k: 4, night: true, lead: 24, tail: 150,
+        cam: [[0, { yaw: 0.62, pitch: 0.38, dist: 60, tx: -40, tz: 6 }], [4200, { yaw: 0.45, pitch: 0.5, dist: 100, tx: -10, tz: 4 }], [11000, { yaw: 0.38, pitch: 0.54, dist: 112, tx: -4, tz: 4 }]],
+        cap: [[0, "用沙囊把河堵了起來" + Q("（「乃夜令人為萬餘囊，滿盛沙，壅水上流」）")], [4400, "下游的水位降下來，處處可以涉水。對岸的龍且只看到：河水變淺了"]] },
+      { title: "四、引軍半渡", k: 5, lead: 40, tail: 90,
+        cam: [[0, { yaw: 0.2, pitch: 0.6, dist: 112, tx: 0, tz: 2 }], [3000, { yaw: 0.32, pitch: 0.5, dist: 84, tx: 0, tz: 4 }], [9000, { yaw: 0.36, pitch: 0.48, dist: 80, tx: 0, tz: 4 }]],
+        cap: [[0, "天亮，韓信帶著一部分兵力涉水過河，去打龍且" + Q("（「引軍半渡，擊龍且」）")], [3600, "龍且也上前迎戰，兩軍隔著半條河對上了"]] },
+      { title: "五、佯敗", k: 6, lead: 40, tail: 120,
+        cam: [[0, { yaw: 0.36, pitch: 0.48, dist: 80, tx: 0, tz: 4 }], [3000, { yaw: 0.3, pitch: 0.52, dist: 88, tx: -4, tz: 0 }], [9000, { yaw: 0.25, pitch: 0.54, dist: 92, tx: -6, tz: -2 }]],
+        cap: [[0, "打了沒幾下，韓信假裝打不過，掉頭就往回跑" + Q("（「詳不勝，還走」）")], [3200, "龍且大喜：" + Q("「固知信怯也！」") + "（我早就知道韓信膽小）下令渡河追擊"]] },
+      { title: "五、佯敗", k: 7, lead: 30, tail: 150,
+        cam: [[0, { yaw: 0.25, pitch: 0.54, dist: 92, tx: -6, tz: -2 }], [3000, { yaw: 0.2, pitch: 0.62, dist: 116, tx: 0, tz: 12 }], [12000, { yaw: 0.15, pitch: 0.64, dist: 120, tx: 2, tz: 12 }]],
+        cap: [[0, "韓信再往後退，把岸邊讓出來。龍且的前鋒追上了西岸"], [3800, "後面的部隊還在河裡，更後面的還在東岸。楚軍被一條河拉成了三段"]] },
+      { title: "六、決水", k: 8, lead: 36, tail: 200, max: 560,
+        cam: [[0, { yaw: 0.45, pitch: 0.45, dist: 80, tx: -20, tz: 2 }], [1500, { yaw: 0.35, pitch: 0.5, dist: 92, tx: -10, tz: 0 }], [3600, { yaw: 0.2, pitch: 0.62, dist: 116, tx: 2, tz: 12 }], [22000, { yaw: 0.2, pitch: 0.64, dist: 122, tx: 2, tz: 12 }]],
+        cap: [[0, "上游的漢軍決開沙囊，大水沖下來" + Q("（「信使人決壅囊，水大至」）")], [2000, "還在河裡的，被大水沖走"], [5200, "已經過河的，退路斷了；還沒過河的，過不來" + Q("（「龍且軍大半不得渡」）")], [9200, "韓信立刻回頭猛攻，殺了龍且" + Q("（「即急擊，殺龍且」）")], [13500, "東岸的楚軍沒了主將，四散奔逃" + Q("（「龍且水東軍散走」）") + "，齊王田廣也逃了"]] },
+      { title: "", at: 8, tail: 505, max: 512,
+        cam: [[0, { yaw: 0.2, pitch: 0.64, dist: 122, tx: 2, tz: 12 }], [9000, { yaw: 0.5, pitch: 0.4, dist: 220, tx: 0, tz: 0 }], [29000, { yaw: 0.95, pitch: 0.32, dist: 290, tx: 0, tz: 0 }]],
+        cards: [[400, 8600, '<div class="c2">韓信一路追到城陽，俘虜了全部楚軍，平定齊地</div><div class="c3">項羽失去大將龍且和一支主力，大為震恐' + Q("（「楚已亡龍且，項王恐」）") + "</div>"],
+          [9100, 20800, '<div class="c2">河在戰場上的三層用法</div><div class="c4">一、憑河阻絕：讓對方過不來</div><div class="c4">二、半渡而擊：趁對方渡到一半時打它，或者引它下水</div><div class="c4">三、以水佐攻：先壅住上游，等對方半渡時決水</div><div class="c3">這一戰，河水同時做了兩件事：' + Q("沖垮敵軍，隔絕退路") + "</div>"]],
+        cap: [[0, ""]] }
+    ];
+    let on = false, tok = 0, idx = 0, paused = false, fin = false, ctl = null, cur = null, RR = null, ui = null, obs = null, after = null, raf = 0;
+    const cp = (x) => JSON.parse(JSON.stringify(x));
+    // 照史實排好的八個回合，用的就是對戰時同一套規則：分兵上游、夜裡壅水、引軍半渡、佯退兩步、決水回擊
+    function rounds() {
+      if (RR) return RR;
+      const A = { car: "M", inf: { L: { n: 3, form: "方" }, R: { n: 3, form: "橫" } }, gen: "M" }, B = { car: "L", inf: { M: { n: 3, form: "方" }, R: { n: 3, form: "錐" } }, gen: "M" };
+      const o = (...fl) => ({ signal: "gong", flags: fl.map(([u, k]) => ({ u, k })) }), g = o();
+      const plan = [[o(["L", "diagL"], ["M", "adv"]), g], [o(["L", "adv"]), g], [g, g], [{ ...g, dam: true }, g], [o(["M", "adv"]), o(["M", "adv"])], [o(["M", "back"]), o(["M", "adv"])], [o(["M", "back"]), o(["M", "adv"], ["R", "adv"], ["L", "adv"])], [{ ...o(["M", "adv"]), dam: true }, g]];
+      const R = [{ S: newGame(A, B, { cmd: "free", map: RIVER_MAP4 }) }];
+      for (const [a, b] of plan) R.push(resolve(R[R.length - 1].S, a, b));
+      return RR = R;
+    }
+    // 名牌和戰場上的字，換成史實的稱呼
+    const names = (t) => t.replace(/藍軍/g, "漢軍").replace(/紅軍/g, "楚軍").replace(/藍(左|中|右)軍/g, "漢$1軍").replace(/紅(左|中|右)軍/g, "楚$1軍").replace(/我(左|中|右)軍/g, "漢$1軍").replace("河・往北流", "濰水・往北流");
+    const fix = (n) => {
+      if (n.nodeType === 3) {
+        const t = names(n.nodeValue);
+        if (t !== n.nodeValue) n.nodeValue = t;
+      } else if (n.childNodes) n.childNodes.forEach(fix);
+    };
+    const camAt = (K, t) => {
+      let i = 0;
+      while (i < K.length - 2 && t > K[i + 1][0]) i++;
+      const [t0, a] = K[i], [t1, b] = K[i + 1], o = {};
+      let k = clamp((t - t0) / (t1 - t0), 0, 1);
+      k = k * k * (3 - 2 * k);
+      for (const key of Object.keys(a)) o[key] = a[key] + (b[key] - a[key]) * k;
+      return o;
+    };
+    // 鏡頭是照 16:9 的畫面排的；畫面比較窄（平板、手機直拿）就把鏡頭拉遠，左右才不會被切掉
+    function camFit(c) {
+      const r = board.getBoundingClientRect(), a = Math.max(0.2, r.width / Math.max(1, r.height)), th = Math.tan((a < 1 ? 28 : 21) * Math.PI / 180) * a;
+      return { ...c, dist: c.dist * clamp(0.6824 / th, 1, 2.4) };
+    }
+    function night(v) {
+      const cv = board.querySelector("canvas");
+      if (cv) cv.style.filter = v ? "brightness(.52) saturate(.75) contrast(1.08)" : "";
+      let nd = board.querySelector(".hsnight");
+      if (v && !nd) {
+        nd = document.createElement("div");
+        nd.className = "hsnight";
+        board.appendChild(nd);
+      } else if (!v && nd) nd.remove();
+    }
+    function view(sc, t) {
+      if (sc.cam) stage.cam(camFit(camAt(sc.cam, t)));
+      const cap = (sc.cap.filter((x) => x[0] <= t).pop() || sc.cap[0])[1];
+      if (ui.cap.dataset.h !== cap) {
+        ui.cap.innerHTML = cap;
+        ui.cap.dataset.h = cap;
+        ui.cap.style.visibility = cap ? "visible" : "hidden";
+      }
+      if (fin) return;
+      const c = (sc.cards || []).find((x) => t >= x[0] && t <= x[1]);
+      if (c) {
+        if (ui.card.dataset.h !== c[2]) {
+          ui.card.innerHTML = c[2];
+          ui.card.dataset.h = c[2];
+        }
+        ui.card.style.opacity = clamp(Math.min((t - c[0]) / 700, (c[1] - t) / 700), 0, 1).toFixed(3);
+      } else ui.card.style.opacity = 0;
+    }
+    const hurry = () => {
+      if (ctl) {
+        ctl.skip = true;
+        ctl.wake && ctl.wake();
+      }
+    };
+    const btn = () => {
+      ui.pause.textContent = fin ? "↻ 從頭再播" : paused ? "▶ 繼續" : "暫停";
+      ui.prev.disabled = idx === 0 && !fin;
+      ui.next.disabled = fin || idx >= SC.length - 1;
+    };
+    async function run(i) {
+      const my = ++tok;
+      cancelAnimationFrame(raf);
+      hurry();
+      if (cur) await cur;
+      if (my !== tok || !on) return;
+      idx = i;
+      fin = false;
+      paused = false;
+      const sc = SC[i], R = rounds(), stat = sc.k == null, Sp = stat ? R[sc.at || 0].S : R[sc.k - 1].S, pre = cp(Sp.units);
+      const base = !stat && sc.k <= 2 ? { map: Sp.map, me: "B" } : { map: Sp.map };
+      ui.tt.textContent = sc.title;
+      ui.tt.style.display = sc.title ? "" : "none";
+      ui.n.textContent = `${i + 1}／${SC.length}`;
+      ui.card.style.opacity = 0;
+      btn();
+      night(!!sc.night);
+      stage.setMap(Sp.map);
+      stage.draw({ ...base, ghosts: null, units: Object.values(pre).filter((u) => u.alive) });
+      let t = 0, lead = stat ? 0 : (sc.lead || 0) * F, started = stat, done = stat, endAt = null, last = performance.now();
+      const tail = sc.tail * F, max = (sc.max || 400) * F;
+      const go = () => {
+        const c = ctl = { skip: false }, r = R[sc.k];
+        started = true;
+        cur = stage.play({ log: r.log, pre }, r.S.units, base, c).catch(() => {
+        }).then(() => {
+          if (ctl === c) ctl = null;
+          cur = null;
+          if (my !== tok || !on) return;
+          done = true;
+          stage.draw({ ...base, map: r.log.map1 || base.map, units: Object.values(r.S.units).filter((u) => u.alive) });
+        });
+      };
+      view(sc, 0);
+      const step = (now) => {
+        if (my !== tok || !on) return;
+        const dt = paused ? 0 : Math.min(100, now - last);
+        last = now;
+        if (!started) {
+          lead -= dt;
+          if (lead <= 0) go();
+        } else {
+          t += dt;
+          if (done && endAt == null) endAt = stat ? Math.min(tail, max) : Math.min(t + tail, Math.max(max, t));
+          if (endAt != null && t >= endAt) {
+            if (i + 1 < SC.length) return run(i + 1);
+            // 演完了：把最後一張「三層用法」留在畫面上，方便老師接著講
+            fin = true;
+            const lastCard = (sc.cards || []).slice(-1)[0];
+            if (lastCard) {
+              ui.card.innerHTML = lastCard[2] + '<div class="c3 end">史實說明到這裡結束</div>';
+              ui.card.dataset.h = "";
+              ui.card.style.opacity = 1;
+            }
+            btn();
+            return;
+          }
+        }
+        view(sc, t);
+        raf = requestAnimationFrame(step);
+      };
+      raf = requestAnimationFrame(step);
+    }
+    const key = (e) => {
+      if (e.key === "Escape") close();
+      else if (e.key === " " && !fin) {
+        e.preventDefault();
+        paused = !paused;
+        btn();
+      }
+    };
+    async function close(silent) {
+      if (!on) return;
+      on = false;
+      tok++;
+      cancelAnimationFrame(raf);
+      hurry();
+      if (cur) await cur;
+      night(false);
+      if (obs) obs.disconnect();
+      obs = null;
+      if (ui) ui.root.remove();
+      ui = null;
+      document.body.classList.remove("hson");
+      document.removeEventListener("keydown", key);
+      stage.cam(null);
+      const f = after;
+      after = null;
+      if (!silent && f) f();
+    }
+    function open(cb) {
+      if (on) return;
+      on = true;
+      after = cb || null;
+      const root = document.createElement("div");
+      root.id = "hsui";
+      root.innerHTML = '<div id="hsbg"></div><div id="hstt"></div><div id="hscard"></div><div id="hscap"></div><div id="hsbar"><span id="hsn"></span><button data-hs="prev">◀ 上一段</button><button data-hs="pause">暫停</button><button data-hs="next">下一段 ▶</button><button data-hs="close">✕ 關閉</button></div>';
+      document.body.appendChild(root);
+      const q = (s) => root.querySelector(s);
+      ui = { root, tt: q("#hstt"), card: q("#hscard"), cap: q("#hscap"), n: q("#hsn"), prev: q('[data-hs="prev"]'), pause: q('[data-hs="pause"]'), next: q('[data-hs="next"]') };
+      q("#hsbar").onclick = (e) => {
+        const b = e.target.closest("[data-hs]");
+        if (!b || b.disabled) return;
+        const a = b.dataset.hs;
+        if (a === "close") close();
+        else if (a === "prev") run(fin ? idx : Math.max(0, idx - 1));
+        else if (a === "next") run(Math.min(SC.length - 1, idx + 1));
+        else if (fin) run(0);
+        else {
+          paused = !paused;
+          btn();
+        }
+      };
+      document.body.classList.add("hson");
+      obs = new MutationObserver((ms) => ms.forEach((m) => {
+        m.addedNodes.forEach(fix);
+        if (m.type === "characterData") fix(m.target);
+      }));
+      obs.observe(board, { subtree: true, childList: true, characterData: true });
+      document.addEventListener("keydown", key);
+      window.scrollTo(0, 0);
+      run(0);
+    }
+    return {
+      get on() {
+        return on;
+      },
+      open,
+      close
+    };
+  })();
   function riverReview(fin) {
     const st = riverStats(fin);
     if (!st) return "";
@@ -6218,7 +6497,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
   }
   // get() 回傳 { rounds: [{ log, pre, post }], sides: 看得到決策的一方, base: { flip, me }, back: 離開按鈕的字 }
   function makeReview(get, after) {
-    let on = false, i = 0, busy = null, ctl = null, auto = false, ended = false, pov = null;
+    let on = false, i = 0, busy = null, ctl = null, auto = false, ended = false, pov = null, hist = false;
     // 視角：全貌，或某一方當時看到的（霧裡的敵軍、殘影、它不知道的堰，都照它當時的畫面）
     const povOk = (d) => !!(d.full && d.full.S && fogOn(d.full.S)), povSt = (x) => x ? "border-color:#c9952b;background:#ffe9a8;font-weight:800" : "";
     const rd = (d, j) => {
@@ -6255,9 +6534,19 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     }
     const R = {
       get active() {
-        return on;
+        return on || hist;
       },
       render() {
+        if (hist) {
+          // 還在看史實動畫時老師重新開局了：先把動畫收掉，收好再畫新的一局
+          if (get().rounds.length) return true;
+          hist = false;
+          HS.close(true).then(() => {
+            stage.setMap(CUR_MAP);
+            after && after();
+          });
+          return true;
+        }
         const d = get(), n = d.rounds.length;
         if (!on) return false;
         if (!n) {
@@ -6309,6 +6598,11 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       },
       // 新的一回合要演出、或換局時：先把重播停下來
       async stop() {
+        if (hist) {
+          hist = false;
+          await HS.close(true);
+          stage.setMap(CUR_MAP);
+        }
         on = false;
         auto = false;
         hurry();
@@ -6326,6 +6620,16 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       },
       // 回傳 true 表示這一下點擊已經處理掉了
       click(e) {
+        if (e.target.closest("[data-hist]")) {
+          hist = true;
+          HS.open(() => {
+            hist = false;
+            stage.setMap(CUR_MAP);
+            after && after();
+          });
+          return true;
+        }
+        if (hist) return true;
         const op = e.target.closest("[data-review]");
         if (op) {
           R.open(op.dataset.review === "first" ? 0 : null);

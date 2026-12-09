@@ -39,7 +39,7 @@ body.hson .sttool,body.hson #turn,body.hson #net{display:none!important}
 #hsbg{position:fixed;inset:0;z-index:89;background:#14100a}
 #board .hsnight{position:absolute;inset:0;z-index:3;background:rgba(14,26,66,.34);pointer-events:none}
 #hstt{position:fixed;left:14px;top:12px;z-index:93;padding:5px 14px;border-radius:8px;background:rgba(20,16,10,.78);color:#ffd76a;font-weight:700;font-size:clamp(16px,2.2vw,28px);pointer-events:none}
-#hscap{position:fixed;left:0;right:0;bottom:0;z-index:93;padding:14px clamp(14px,4.6vw,60px) 20px;background:linear-gradient(transparent,rgba(20,16,10,.82) 38%);color:#fff;font-weight:600;font-size:clamp(16px,2.1vw,27px);line-height:1.45;text-shadow:0 1px 3px #000;text-align:center;pointer-events:none}
+#hscap{position:fixed;left:0;right:0;bottom:0;z-index:93;padding:14px clamp(14px,4.6vw,60px) 62px;background:linear-gradient(transparent,rgba(20,16,10,.82) 26%);color:#fff;font-weight:600;font-size:clamp(16px,2.1vw,27px);line-height:1.45;text-shadow:0 1px 3px #000;text-align:center;pointer-events:none}
 #hscap b{color:#fff3c4}#hsui .q{color:#ffd76a;font-weight:500}
 #hscard{position:fixed;inset:0;z-index:92;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:clamp(6px,1.1vw,14px);padding:0 4vw;background:radial-gradient(ellipse at center,rgba(20,15,8,.78),rgba(20,15,8,.5) 70%,rgba(20,15,8,.3));color:#fff;text-shadow:0 2px 6px #000;text-align:center;opacity:0;pointer-events:none}
 #hscard .c1{font-size:clamp(44px,9.2vw,118px);font-weight:700;letter-spacing:.22em;margin-right:-.22em;color:#ffe9a8;border-top:3px solid #c9952b;border-bottom:3px solid #c9952b;padding:.08em .4em .12em;margin-bottom:.12em}
@@ -48,13 +48,22 @@ body.hson .sttool,body.hson #turn,body.hson #net{display:none!important}
 #hscard .c4{font-size:clamp(15px,2.5vw,32px);text-align:left;width:min(860px,88vw)}
 #hscard .end{color:#ffd76a;margin-top:.8em}
 #hsbar{position:fixed;right:8px;top:8px;z-index:96;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-end;max-width:calc(100vw - 16px)}
+#hsseek{position:fixed;left:0;right:0;bottom:0;height:34px;z-index:96;display:flex;align-items:center;gap:10px;padding:0 12px;cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;background:linear-gradient(transparent,#14100acc)}
+#hsseek .trk{position:relative;flex:1;height:8px;border-radius:4px;background:#ffffff4d}
+#hsseek:hover .trk,#hsseek.drag .trk{height:12px}
+#hsseek .fill{position:absolute;left:0;top:0;bottom:0;width:0;border-radius:4px;background:#ffd76a}
+#hsseek .tk{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#14100a}
+#hsseek .th{position:absolute;top:50%;left:0;width:18px;height:18px;margin:-9px 0 0 -9px;border-radius:50%;background:#fff;box-shadow:0 1px 4px #000c}
+#hsseek.drag .th{width:22px;height:22px;margin:-11px 0 0 -11px}
+#hsseek .tm{color:#fff;font-size:13px;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000;white-space:nowrap;pointer-events:none}
+#hstip{position:fixed;bottom:38px;z-index:97;transform:translateX(-50%);padding:3px 10px;border-radius:8px;background:#14100aee;color:#ffd76a;font-size:13px;font-weight:700;white-space:nowrap;pointer-events:none;display:none}
 #hsbar span{color:#fff;font-size:14px;text-shadow:0 1px 3px #000;padding:0 4px}
 #hsbar button{font:inherit;font-size:15px;font-weight:700;border:2px solid #fff9;background:#2b2a26dd;color:#fff;border-radius:10px;padding:6px 12px;min-height:38px;cursor:pointer}
 #hsbar button:disabled{opacity:.4;cursor:default}
 @media (orientation:portrait){
   body.hson #board,body.hson #board.s3d{top:52px;height:calc(62vh - 52px);height:calc(62dvh - 52px)}
   #hstt{top:60px;left:8px}
-  #hscap{top:62vh;top:62dvh;background:#14100a;padding:14px 16px;font-size:clamp(16px,4.5vw,24px)}
+  #hscap{top:62vh;top:62dvh;background:#14100a;padding:14px 16px 44px;font-size:clamp(16px,4.5vw,24px)}
   #hscard{top:52px}
   #hscard .c1{font-size:16vw}#hscard .c2{font-size:5.6vw}#hscard .c3{font-size:4.2vw}#hscard .c4{font-size:4.4vw}
   #hsbar{left:6px;right:6px;top:6px;gap:4px;flex-wrap:nowrap;justify-content:space-between;max-width:none}
@@ -4315,17 +4324,48 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     fit();
     resetCam();
     requestAnimationFrame(frame);
+    // ctl.ff：還要快轉掉幾毫秒（史實說明動畫拖進度條用）；ctl.hold：暫停；ctl.clock：等待也能暫停。一般對戰不帶這三個，行為和原本一樣
     const tween2 = (ms, fn, ctl) => new Promise((res) => {
-      const t0 = performance.now();
+      let off = 0;
+      if (ctl && ctl.ff > 0) {
+        off = Math.min(ms, ctl.ff);
+        ctl.ff -= off;
+        if (off >= ms) {
+          fn(1);
+          return res();
+        }
+      }
+      let last = performance.now(), t0 = last - off;
       (function step(now) {
+        if (ctl && ctl.hold && !ctl.skip) t0 += now - last;
+        last = now;
         const t = ctl && ctl.skip ? 1 : Math.max(0, Math.min(1, (now - t0) / ms));
         fn(t);
         if (t < 1) requestAnimationFrame(step);
         else res();
-      })(t0);
+      })(last);
     });
     const wait2 = (ms, ctl) => new Promise((res) => {
       if (ctl && ctl.skip) return res();
+      if (ctl && ctl.ff > 0) {
+        const off = Math.min(ms, ctl.ff);
+        ctl.ff -= off;
+        ms -= off;
+        if (ms <= 0) return res();
+      }
+      if (ctl && ctl.clock) {
+        let left = ms, last = performance.now();
+        const step = (now) => {
+          if (ctl.skip) return res();
+          if (!ctl.hold) left -= now - last;
+          last = now;
+          if (left <= 0) res();
+          else requestAnimationFrame(step);
+        };
+        ctl.wake = res;
+        requestAnimationFrame(step);
+        return;
+      }
       const t = setTimeout(res, ms);
       if (ctl) ctl.wake = () => {
         clearTimeout(t);
@@ -6091,7 +6131,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
   // 史實說明動畫（課後播）：用遊戲自己的戰場把這一仗從頭演一遍，不靠影片檔，沒有網路也能播。只有照史實排的地圖才有
   function histVideo(map0) {
     if (!(map0 && map0.river && map0.river.hist)) return "";
-    return `<div class="card histv"><h3>史實說明動畫：這一仗在歷史上是怎麼打的</h3><p class="sub">約 2 分 40 秒，直接在這個戰場上演出來，有字幕、沒有聲音。可以暫停，也可以一段一段看。</p><div class="row"><button class="btn big go" data-hist="1">▶ 播放史實說明動畫</button></div></div>`;
+    return `<div class="card histv"><h3>史實說明動畫：這一仗在歷史上是怎麼打的</h3><p class="sub">約 2 分 40 秒，直接在這個戰場上演出來，有字幕、沒有聲音。可以暫停、一段一段看，也可以拖畫面最下面的進度條跳到任何位置。</p><div class="row"><button class="btn big go" data-hist="1">▶ 播放史實說明動畫</button></div></div>`;
   }
   var HS = (() => {
     const Q = (t) => `<span class="q">${t}</span>`, F = 1e3 / 24;
@@ -6131,7 +6171,9 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
           [9100, 20800, '<div class="c2">河在戰場上的三層用法</div><div class="c4">一、憑河阻絕：讓對方過不來</div><div class="c4">二、半渡而擊：趁對方渡到一半時打它，或者引它下水</div><div class="c4">三、以水佐攻：先壅住上游，等對方半渡時決水</div><div class="c3">這一戰，河水同時做了兩件事：' + Q("沖垮敵軍，隔絕退路") + "</div>"]],
         cap: [[0, ""]] }
     ];
-    let on = false, tok = 0, idx = 0, paused = false, fin = false, ctl = null, cur = null, RR = null, ui = null, obs = null, after = null, raf = 0;
+    let on = false, tok = 0, idx = 0, paused = false, fin = false, scrub = false, ctl = null, cur = null, RR = null, ui = null, obs = null, after = null, raf = 0;
+    // 進度條用：每一段多長（毫秒）、從第幾毫秒開始、總長、現在播到哪裡
+    let DUR = [], START = [], TOTAL = 1, pos = 0, lastSeek = 0, trail = 0;
     const cp = (x) => JSON.parse(JSON.stringify(x));
     // 照史實排好的八個回合，用的就是對戰時同一套規則：分兵上游、夜裡壅水、引軍半渡、佯退兩步、決水回擊
     function rounds() {
@@ -6142,6 +6184,38 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       const R = [{ S: newGame(A, B, { cmd: "free", map: RIVER_MAP4 }) }];
       for (const [a, b] of plan) R.push(resolve(R[R.length - 1].S, a, b));
       return RR = R;
+    }
+    const setup = (sc) => {
+      const R = rounds(), stat = sc.k == null, Sp = stat ? R[sc.at || 0].S : R[sc.k - 1].S;
+      return { R, stat, Sp, pre: cp(Sp.units), base: !stat && sc.k <= 2 ? { map: Sp.map, me: "B" } : { map: Sp.map } };
+    };
+    // 量每一段的長度。會演出的段落：把那一回合用「快轉」瞬間跑完一遍，看它總共用掉多少時間（畫面來不及顯示，看不到）
+    async function measure() {
+      const can = stage.mode === "3d";
+      DUR = [];
+      for (const sc of SC) {
+        const max = (sc.max || 400) * F, tail = sc.tail * F;
+        if (sc.k == null) {
+          DUR.push(Math.min(tail, max));
+          continue;
+        }
+        let P = 9e3;
+        if (can) {
+          const { R, Sp, pre, base } = setup(sc), c = { skip: false, clock: true, ff: 1e9 };
+          stage.setMap(Sp.map);
+          stage.draw({ ...base, ghosts: null, units: Object.values(pre).filter((u) => u.alive) });
+          await stage.play({ log: R[sc.k].log, pre }, R[sc.k].S.units, base, c).catch(() => {
+          });
+          P = 1e9 - c.ff;
+        }
+        DUR.push((sc.lead || 0) * F + Math.min(P + tail, Math.max(max, P)));
+      }
+      START = [];
+      TOTAL = 0;
+      for (const d of DUR) {
+        START.push(TOTAL);
+        TOTAL += d;
+      }
     }
     // 名牌和戰場上的字，換成史實的稱呼
     const names = (t) => t.replace(/藍軍/g, "漢軍").replace(/紅軍/g, "楚軍").replace(/藍(左|中|右)軍/g, "漢$1軍").replace(/紅(左|中|右)軍/g, "楚$1軍").replace(/我(左|中|右)軍/g, "漢$1軍").replace("河・往北流", "濰水・往北流");
@@ -6204,7 +6278,25 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       ui.prev.disabled = idx === 0 && !fin;
       ui.next.disabled = fin || idx >= SC.length - 1;
     };
-    async function run(i) {
+    const mmss = (ms) => {
+      const s = Math.max(0, Math.round(ms / 1e3));
+      return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
+    };
+    const segOf = (g) => {
+      let i = SC.length - 1;
+      while (i > 0 && g < START[i]) i--;
+      return i;
+    };
+    const segName = (i) => SC[i].title || (i === 0 ? "開場" : "結語");
+    function bar() {
+      const k = clamp(pos / TOTAL, 0, 1) * 100;
+      ui.fill.style.width = k + "%";
+      ui.th.style.left = k + "%";
+      const tm = mmss(pos) + " / " + mmss(TOTAL);
+      if (ui.tm.textContent !== tm) ui.tm.textContent = tm;
+    }
+    // 從第 i 段的第 at 毫秒開始播。會演出的段落：at 落在動作中間，就把那一回合快轉到那個位置再接著演
+    async function run(i, at = 0) {
       const my = ++tok;
       cancelAnimationFrame(raf);
       hurry();
@@ -6212,9 +6304,7 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       if (my !== tok || !on) return;
       idx = i;
       fin = false;
-      paused = false;
-      const sc = SC[i], R = rounds(), stat = sc.k == null, Sp = stat ? R[sc.at || 0].S : R[sc.k - 1].S, pre = cp(Sp.units);
-      const base = !stat && sc.k <= 2 ? { map: Sp.map, me: "B" } : { map: Sp.map };
+      const sc = SC[i], { R, stat, Sp, pre, base } = setup(sc);
       ui.tt.textContent = sc.title;
       ui.tt.style.display = sc.title ? "" : "none";
       ui.n.textContent = `${i + 1}／${SC.length}`;
@@ -6223,10 +6313,11 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       night(!!sc.night);
       stage.setMap(Sp.map);
       stage.draw({ ...base, ghosts: null, units: Object.values(pre).filter((u) => u.alive) });
-      let t = 0, lead = stat ? 0 : (sc.lead || 0) * F, started = stat, done = stat, endAt = null, last = performance.now();
-      const tail = sc.tail * F, max = (sc.max || 400) * F;
-      const go = () => {
-        const c = ctl = { skip: false }, r = R[sc.k];
+      const lead = stat ? 0 : (sc.lead || 0) * F, endT = DUR[i] - lead, ffOk = stage.mode === "3d";
+      at = clamp(at, 0, Math.max(0, DUR[i] - 1));
+      let t = stat ? at : Math.max(0, at - lead), leadLeft = stat ? 0 : Math.max(0, lead - at), started = stat, done = stat, last = performance.now();
+      const go = (ff) => {
+        const c = ctl = { skip: false, clock: true, hold: paused || scrub, ff: ff || 0 }, r = R[sc.k];
         started = true;
         cur = stage.play({ log: r.log, pre }, r.S.units, base, c).catch(() => {
         }).then(() => {
@@ -6237,21 +6328,27 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
           stage.draw({ ...base, map: r.log.map1 || base.map, units: Object.values(r.S.units).filter((u) => u.alive) });
         });
       };
-      view(sc, 0);
+      if (!stat && at > lead) {
+        if (!ffOk) t = 0;
+        go(ffOk ? t : 0);
+      }
+      view(sc, t);
       const step = (now) => {
         if (my !== tok || !on) return;
-        const dt = paused ? 0 : Math.min(100, now - last);
+        const hold = paused || scrub, dt = hold ? 0 : Math.min(100, now - last);
         last = now;
+        if (ctl) ctl.hold = hold;
         if (!started) {
-          lead -= dt;
-          if (lead <= 0) go();
+          leadLeft -= dt;
+          if (leadLeft <= 0) go(0);
         } else {
           t += dt;
-          if (done && endAt == null) endAt = stat ? Math.min(tail, max) : Math.min(t + tail, Math.max(max, t));
-          if (endAt != null && t >= endAt) {
+          if (done && t >= endT) {
             if (i + 1 < SC.length) return run(i + 1);
             // 演完了：把最後一張「三層用法」留在畫面上，方便老師接著講
             fin = true;
+            pos = TOTAL;
+            bar();
             const lastCard = (sc.cards || []).slice(-1)[0];
             if (lastCard) {
               ui.card.innerHTML = lastCard[2] + '<div class="c3 end">史實說明到這裡結束</div>';
@@ -6262,10 +6359,19 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
             return;
           }
         }
+        if (!scrub) {
+          pos = START[i] + (started ? lead + Math.min(t, endT) : lead - leadLeft);
+          bar();
+        }
         view(sc, t);
         raf = requestAnimationFrame(step);
       };
       raf = requestAnimationFrame(step);
+    }
+    function seek(g) {
+      g = clamp(g, 0, TOTAL - 1);
+      const i = segOf(g);
+      return run(i, g - START[i]);
     }
     const key = (e) => {
       if (e.key === "Escape") close();
@@ -6273,12 +6379,16 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
         e.preventDefault();
         paused = !paused;
         btn();
+      } else if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+        e.preventDefault();
+        seek(pos + (e.key === "ArrowLeft" ? -5e3 : 5e3));
       }
     };
     async function close(silent) {
       if (!on) return;
       on = false;
       tok++;
+      clearTimeout(trail);
       cancelAnimationFrame(raf);
       hurry();
       if (cur) await cur;
@@ -6294,30 +6404,105 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
       after = null;
       if (!silent && f) f();
     }
-    function open(cb) {
+    async function open(cb) {
       if (on) return;
       on = true;
       after = cb || null;
+      paused = false;
+      scrub = false;
+      fin = false;
+      pos = 0;
       const root = document.createElement("div");
       root.id = "hsui";
-      root.innerHTML = '<div id="hsbg"></div><div id="hstt"></div><div id="hscard"></div><div id="hscap"></div><div id="hsbar"><span id="hsn"></span><button data-hs="prev">◀ 上一段</button><button data-hs="pause">暫停</button><button data-hs="next">下一段 ▶</button><button data-hs="close">✕ 關閉</button></div>';
+      root.innerHTML = '<div id="hsbg"></div><div id="hstt"></div><div id="hscard"></div><div id="hscap"></div><div id="hsbar"><span id="hsn"></span><button data-hs="prev">◀ 上一段</button><button data-hs="pause">暫停</button><button data-hs="next">下一段 ▶</button><button data-hs="close">✕ 關閉</button></div><div id="hstip"></div><div id="hsseek" role="slider" aria-label="播放進度" tabindex="0"><div class="trk"><div class="fill"></div><div class="th"></div></div><span class="tm"></span></div>';
       document.body.appendChild(root);
       const q = (s) => root.querySelector(s);
-      ui = { root, tt: q("#hstt"), card: q("#hscard"), cap: q("#hscap"), n: q("#hsn"), prev: q('[data-hs="prev"]'), pause: q('[data-hs="pause"]'), next: q('[data-hs="next"]') };
+      ui = { root, tt: q("#hstt"), card: q("#hscard"), cap: q("#hscap"), n: q("#hsn"), prev: q('[data-hs="prev"]'), pause: q('[data-hs="pause"]'), next: q('[data-hs="next"]'), seek: q("#hsseek"), trk: q("#hsseek .trk"), fill: q("#hsseek .fill"), th: q("#hsseek .th"), tm: q("#hsseek .tm"), tip: q("#hstip") };
       q("#hsbar").onclick = (e) => {
         const b = e.target.closest("[data-hs]");
         if (!b || b.disabled) return;
         const a = b.dataset.hs;
-        if (a === "close") close();
-        else if (a === "prev") run(fin ? idx : Math.max(0, idx - 1));
-        else if (a === "next") run(Math.min(SC.length - 1, idx + 1));
-        else if (fin) run(0);
-        else {
+        if (a === "close") return close();
+        if (a === "pause" && !fin) {
           paused = !paused;
-          btn();
+          return btn();
         }
+        paused = false;
+        if (a === "prev") run(fin ? idx : Math.max(0, idx - 1));
+        else if (a === "next") run(Math.min(SC.length - 1, idx + 1));
+        else run(0);
+      };
+      // 進度條：點一下跳過去；按住拖曳時畫面跟著走（停住不動），放開後從那裡接著播
+      const gAt = (e) => {
+        const r = ui.trk.getBoundingClientRect();
+        return clamp((e.clientX - r.left) / Math.max(1, r.width), 0, 1) * TOTAL;
+      };
+      const tip = (e, show) => {
+        if (!show) return ui.tip.style.display = "none";
+        const g = gAt(e), r = ui.trk.getBoundingClientRect();
+        ui.tip.textContent = segName(segOf(Math.min(g, TOTAL - 1))) + "　" + mmss(g);
+        ui.tip.style.display = "block";
+        ui.tip.style.left = clamp(r.left + g / TOTAL * r.width, 70, innerWidth - 70) + "px";
+      };
+      ui.seek.onpointerdown = (e) => {
+        if (e.button) return;
+        e.preventDefault();
+        try {
+          ui.seek.setPointerCapture(e.pointerId);
+        } catch (er) {
+        }
+        scrub = true;
+        ui.seek.classList.add("drag");
+        pos = gAt(e);
+        bar();
+        tip(e, true);
+        lastSeek = performance.now();
+        seek(pos);
+      };
+      ui.seek.onpointermove = (e) => {
+        tip(e, scrub || e.pointerType === "mouse");
+        if (!scrub) return;
+        pos = gAt(e);
+        bar();
+        const now = performance.now();
+        clearTimeout(trail);
+        if (now - lastSeek > 250) {
+          lastSeek = now;
+          seek(pos);
+        } else trail = setTimeout(() => {
+          // 手停住不動時，畫面要追上最後停的位置
+          if (!scrub || !on) return;
+          lastSeek = performance.now();
+          seek(pos);
+        }, 260);
+      };
+      const up = (e) => {
+        if (!scrub) return;
+        clearTimeout(trail);
+        pos = gAt(e);
+        bar();
+        scrub = false;
+        ui.seek.classList.remove("drag");
+        if (e.pointerType !== "mouse") tip(e, false);
+        seek(pos);
+      };
+      ui.seek.onpointerup = up;
+      ui.seek.onpointercancel = (e) => {
+        if (!scrub) return;
+        clearTimeout(trail);
+        scrub = false;
+        ui.seek.classList.remove("drag");
+        tip(e, false);
+        seek(pos);
+      };
+      ui.seek.onpointerleave = (e) => {
+        if (!scrub) tip(e, false);
       };
       document.body.classList.add("hson");
+      await measure();
+      if (!on) return;
+      ui.trk.insertAdjacentHTML("afterbegin", START.slice(1).map((s) => `<i class="tk" style="left:${(s / TOTAL * 100).toFixed(3)}%"></i>`).join(""));
+      bar();
       obs = new MutationObserver((ms) => ms.forEach((m) => {
         m.addedNodes.forEach(fix);
         if (m.type === "characterData") fix(m.target);
@@ -6330,6 +6515,9 @@ const fd = !instant && g.fd, cg = Math.cos(g.yaw), sg = Math.sin(g.yaw);
     return {
       get on() {
         return on;
+      },
+      get info() {
+        return { pos, total: TOTAL, dur: DUR, idx, paused, fin, scrub };
       },
       open,
       close
